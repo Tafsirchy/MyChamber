@@ -1,0 +1,33 @@
+{
+  "name": "@mychamber/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./i18n": {
+      "types": "./src/i18n/dictionary.ts",
+      "default": "./src/i18n/dictionary.ts"
+    },
+    "./i18n/dictionary": {
+      "types": "./src/i18n/dictionary.ts",
+      "default": "./src/i18n/dictionary.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
