@@ -1,0 +1,13 @@
+{
+  "name": "mychamber",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @mychamber/web dev",
+    "build": "pnpm --filter @mychamber/web build",
+    "start": "pnpm --filter @mychamber/web start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint"
+  }
+}
