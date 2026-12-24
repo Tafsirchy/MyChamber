@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-accent-surface: var(--accent-surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-plus-jakarta), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+  --font-bengali: var(--font-hind-siliguri), var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root,
+[data-theme="teal"] {
+  --background: #FFFCF8;
+  --surface: #FFFFFF;
+  --muted: #E6F4F1;
+  --accent-surface: #E6F4F1;
+  --foreground: #0B3B40;
+  --muted-foreground: #4A6366;
+  --border: #D5E5E2;
+  --primary: #0F6E6E;
+  --primary-foreground: #FFFFFF;
+  --action: #C2492F;
+  --action-foreground: #FFFFFF;
+  --success: #2E7D4F;
+  --warning: #F2B441;
+  --warning-foreground: #0B3B40;
+  --danger: #B3261E;
+}
+
+[data-theme="blue"] {
+  --muted: #E8F1FA;
+  --accent-surface: #E8F1FA;
+  --border: #D2E1F0;
+  --primary: #1F5A99;
+  --action: #C2492F;
+}
+
+[data-theme="plum"] {
+  --muted: #F3ECF5;
+  --accent-surface: #F3ECF5;
+  --border: #E2D4E6;
+  --primary: #6B3F75;
+  --action: #C2492F;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    caret-color: var(--primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background-color: var(--muted);
+    color: var(--foreground);
+  }
+
+  :lang(bn) {
+    font-family: var(--font-bengali);
+  }
+}
+
+@keyframes mc-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes mc-stage-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-prep-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+}
+
+@keyframes mc-prep-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mc-live-dot {
+  animation: mc-live-pulse 2.2s ease-in-out infinite;
+}
+
+.mc-stage-enter {
+  animation: mc-stage-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mc-prep-exit {
+  animation: mc-prep-exit 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.mc-prep-enter {
+  animation: mc-prep-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mc-media-zoom {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .mc-media-zoom,
+.group:focus-visible .mc-media-zoom {
+  transform: scale(1.03);
+}
+
+.mc-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mc-accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.mc-accordion-inner {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0b3b40 !important;
+  }
+}
