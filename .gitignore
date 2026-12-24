@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.turbo/
+dist/
+.data/
+.superpowers/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env
+.env.local
