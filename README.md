@@ -6,6 +6,7 @@
 
 Built for independent physicians who want patient trust on the front door and a fast, paper-free assistant & doctor desk behind it.
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-mychamber--eta.vercel.app-C2492F?style=flat-square&logo=vercel&logoColor=white)](https://mychamber-eta.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-16-0B3B40?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-0F6E6E?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-0F6E6E?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -13,7 +14,7 @@ Built for independent physicians who want patient trust on the front door and a 
 [![Tests](https://img.shields.io/badge/Unit_Tests-121_Passing-2E7D4F?style=flat-square)](#verification)
 [![E2E](https://img.shields.io/badge/Playwright_E2E-6%2F6_Passing-2E7D4F?style=flat-square)](#verification)
 
-[Live Preview Guide](#-instant-demo-access) · [Architecture](#-system-architecture) · [Quick Start](#-getting-started) · [Pre-Handover Guide](./MIGRATE.md) · [Design System](./DESIGN.md)
+[Live Demo](https://mychamber-eta.vercel.app) · [Demo Roles](#-instant-demo-access) · [Architecture](#-system-architecture) · [Quick Start](#-getting-started) · [Pre-Handover Guide](./MIGRATE.md) · [Design System](./DESIGN.md)
 
 </div>
 
@@ -65,9 +66,13 @@ Independent specialist chambers in Bangladesh often juggle phone calls, paper se
 
 ## Instant Demo Access
 
-No username or password is required in **demo mode**. After starting the app locally, visit any route below:
+**Live Deployment:** **[https://mychamber-eta.vercel.app](https://mychamber-eta.vercel.app)**
 
-### Staff Portal (`/panel/login` — One-Click Role Sign-In)
+No username or password is required in **demo mode**. Open the live links below directly (or run locally):
+
+> **Note:** On the live Vercel preview, demo data is stored in ephemeral serverless `/tmp` storage and resets automatically on cold starts. See [MIGRATE.md](./MIGRATE.md) before connecting real patient data.
+
+### Staff Portal ([`/panel/login`](https://mychamber-eta.vercel.app/panel/login) — One-Click Role Sign-In)
 
 | Role | Demo Account | Scope |
 | --- | --- | --- |
@@ -77,14 +82,14 @@ No username or password is required in **demo mode**. After starting the app loc
 
 ### Patient & Public Preview Routes
 
-| Flow | Route | Notes |
+| Flow | Live Link | Notes |
 | --- | --- | --- |
-| **Home & Trust Site** | `/` · `/about` · `/services` · `/articles` · `/schedule` · `/privacy` | Toggle `EN` / `বাংলা` from the header |
-| **Book a Serial + OTP** | `/book` | OTP code appears inside the **Simulated SMS Preview Drawer** |
-| **Live Serial Tracker & Report Upload** | `/booking/DEMO-TRK-0003` | Seeded tokens: `DEMO-TRK-0001` through `DEMO-TRK-0006` |
-| **Door QR Walk-In (Zero-OTP)** | `/door/al-shifa-dhanmondi` | Submits directly to the assistant's approval strip |
-| **Waiting-Room TV Kiosk** | `/queue` | Serial-only privacy display with fullscreen toggle |
-| **Digital Visiting Card** | `/card` | Includes one-tap `.vcf` contact export |
+| **Home & Trust Site** | [`/`](https://mychamber-eta.vercel.app) · [`/about`](https://mychamber-eta.vercel.app/about) · [`/services`](https://mychamber-eta.vercel.app/services) · [`/articles`](https://mychamber-eta.vercel.app/articles) · [`/schedule`](https://mychamber-eta.vercel.app/schedule) · [`/privacy`](https://mychamber-eta.vercel.app/privacy) | Toggle `EN` / `বাংলা` from the header |
+| **Book a Serial + OTP** | [`/book`](https://mychamber-eta.vercel.app/book) | OTP code appears inside the **Simulated SMS Preview Drawer** |
+| **Live Serial Tracker & Report Upload** | [`/booking/DEMO-TRK-0003`](https://mychamber-eta.vercel.app/booking/DEMO-TRK-0003) | Seeded tokens: `DEMO-TRK-0001` through `DEMO-TRK-0006` |
+| **Door QR Walk-In (Zero-OTP)** | [`/door/al-shifa-dhanmondi`](https://mychamber-eta.vercel.app/door/al-shifa-dhanmondi) | Submits directly to the assistant's approval strip |
+| **Waiting-Room TV Kiosk** | [`/queue`](https://mychamber-eta.vercel.app/queue) | Serial-only privacy display with fullscreen toggle |
+| **Digital Visiting Card** | [`/card`](https://mychamber-eta.vercel.app/card) | Includes one-tap `.vcf` contact export |
 
 ---
 
