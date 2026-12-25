@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getDhakaTodayDate } from '@/components/site/formatters';
 import { ScheduleView } from '@/components/site/schedule-view';
 import { loadDemoPublicSiteData } from '@/server/public-site';
 
@@ -25,6 +26,7 @@ export default async function SchedulePage({
     <ScheduleView
       data={siteData}
       initialChamberId={resolvedParams.chamber ?? 'all'}
+      todayDate={getDhakaTodayDate()}
     />
   );
 }
