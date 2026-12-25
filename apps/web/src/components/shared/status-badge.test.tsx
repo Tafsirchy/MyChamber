@@ -272,11 +272,16 @@ describe('HomeView', () => {
     expect(coralElements).toHaveLength(1);
     expect(coralElements[0]?.textContent).toContain('Get my serial');
 
-    // Interactive 3-step filmstrip switcher defaults to Step 2 (Live Tracker) and switches to Step 1 & Step 3 tickets
-    const initialStage = screen.getByTestId('interactive-step-stage');
-    expect(initialStage.querySelector('img')?.getAttribute('src')).toBe(
-      '/images/demo-chamber-waiting.jpg',
+    // HomeView renders strictly 4 unique images with zero duplicates across the entire page
+    const renderedImgSrcs = Array.from(container.querySelectorAll('img')).map(
+      (img) => img.getAttribute('src'),
     );
+    expect(renderedImgSrcs).toHaveLength(4);
+    expect(new Set(renderedImgSrcs).size).toBe(4);
+
+    // Interactive 3-step zero-photo product filmstrip defaults to Step 2 (Live Tracker) and switches cleanly
+    const initialStage = screen.getByTestId('interactive-step-stage');
+    expect(initialStage.querySelector('img')).toBeNull();
     expect(initialStage.textContent).toContain('Your Serial #');
     fireEvent.click(
       screen.getByRole('button', {
@@ -284,33 +289,30 @@ describe('HomeView', () => {
       }),
     );
     const reportsStage = screen.getByTestId('interactive-step-stage');
-    expect(reportsStage.querySelector('img')?.getAttribute('src')).toBe(
-      '/images/demo-ecg-cardiology-prep.jpg',
-    );
+    expect(reportsStage.querySelector('img')).toBeNull();
     expect(reportsStage.textContent).toContain('ECG_Report.pdf');
 
-    // Interactive Before You Arrive checklist image queue: checking each item closes its image -> shows next -> All done!
+    // Interactive Before You Arrive zero-image checklist: progress bar updates -> All done! -> Reset
     expect(screen.getByTestId('prep-progress-pill').textContent).toBe(
       '0/5 ready',
     );
-    const prepQueue = screen.getByTestId('prep-image-queue');
-    expect(prepQueue.querySelector('img')?.getAttribute('src')).toBe(
-      '/images/demo-patient-prep-folder.jpg',
-    );
+    expect(
+      screen
+        .getByRole('region', { name: /Before You Arrive/i })
+        .querySelector('img'),
+    ).toBeNull();
 
     const checkboxes = screen.getAllByRole('checkbox');
     expect(checkboxes).toHaveLength(5);
 
-    // Check item 1 -> image advances to item 2 (ECG & Lab Reports)
     fireEvent.click(checkboxes[0]!);
     expect(screen.getByTestId('prep-progress-pill').textContent).toBe(
       '1/5 ready',
     );
-    expect(prepQueue.querySelector('img')?.getAttribute('src')).toBe(
-      '/images/demo-ecg-cardiology-prep.jpg',
-    );
+    expect(
+      screen.getByRole('progressbar', { name: /Preparation progress/i }).getAttribute('aria-valuenow'),
+    ).toBe('20');
 
-    // Check remaining 4 items -> shows All done!
     fireEvent.click(checkboxes[1]!);
     fireEvent.click(checkboxes[2]!);
     fireEvent.click(checkboxes[3]!);
@@ -323,13 +325,10 @@ describe('HomeView', () => {
       'All done!',
     );
 
-    // Reset checklist restores item 1
+    // Reset checklist restores 0/5 ready
     fireEvent.click(screen.getByRole('button', { name: /Reset checklist/i }));
     expect(screen.getByTestId('prep-progress-pill').textContent).toBe(
       '0/5 ready',
-    );
-    expect(prepQueue.querySelector('img')?.getAttribute('src')).toBe(
-      '/images/demo-patient-prep-folder.jpg',
     );
 
     // Interactive Services editorial index symptom filter

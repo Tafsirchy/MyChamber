@@ -10,6 +10,8 @@ import {
   FileUp,
   Lock,
   Radio,
+  ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import { useI18n } from '@/components/providers/app-providers';
 import { formatBdt, formatDigits, formatTime12h } from '../formatters';
@@ -24,8 +26,9 @@ export interface CalmStepsSectionProps {
 }
 
 /**
- * Combination 1 + 2: Expanding Editorial Filmstrip panels fused with
- * timestamped step spines and a Cal.com-inspired live patient ticket artifact.
+ * Zero-image Interactive Product Filmstrip (Cal.com philosophy: show the real UI,
+ * never recycled stock photos). Pairs timestamped vertical spines with a calm
+ * editorial explainer and an authentic patient phone ticket artifact.
  */
 export function CalmStepsSection({
   currentSerial,
@@ -79,14 +82,26 @@ export function CalmStepsSection({
           locale === 'bn'
             ? 'এক মিনিটের কম সময়ে চেম্বার ও তারিখ বেছে নিন'
             : 'Pick chamber & date in under a minute',
-        image: '/images/demo-chamber-consultation.jpg',
-        imageAlt:
+        summary:
           locale === 'bn'
-            ? 'চেম্বার বুকিং ও পরামর্শ কক্ষের প্রিভিউ'
-            : 'Calm chamber consultation preview for booking',
-        photoBadge:
-          locale === 'bn' ? 'তাৎক্ষণিক বুকিং' : 'Instant Booking',
-        liveDotColor: 'bg-primary',
+            ? 'ফোন লাইনে বারবার অপেক্ষা না করে সরাসরি উপলব্ধ চেম্বার, ফি ও সময় দেখে নিশ্চিত সিরিয়াল নিন।'
+            : 'See open chamber hours, exact fees, and available online quota before confirming your serial — no busy phone lines.',
+        reassurance: [
+          {
+            icon: Smartphone,
+            text:
+              locale === 'bn'
+                ? 'শুধু ৪ সংখ্যার OTP — কোনো পাসওয়ার্ড বা অ্যাপ লাগে না'
+                : 'Just a 4-digit OTP — no app install or password required',
+          },
+          {
+            icon: ShieldCheck,
+            text:
+              locale === 'bn'
+                ? 'জাতীয় পরিচয়পত্র (NID) সংগ্রহ করা হয় না'
+                : 'Minimal info only — National ID (NID) is never requested',
+          },
+        ],
         ticketHeader:
           locale === 'bn'
             ? `${shortChamberName} · স্লট প্রিভিউ`
@@ -110,16 +125,26 @@ export function CalmStepsSection({
           locale === 'bn'
             ? 'বাসা থেকেই লাইভ সিরিয়াল দেখুন'
             : 'Track live serial from home',
-        image: '/images/demo-chamber-waiting.jpg',
-        imageAlt:
+        summary:
           locale === 'bn'
-            ? 'শান্ত অপেক্ষাগার ও লাইভ কিউ প্রিভিউ'
-            : 'Low-stress chamber lounge with live serial tracking',
-        photoBadge:
-          locale === 'bn'
-            ? `এখন চলছে #${formatDigits(liveNow, 'bn')}`
-            : `Now Seeing #${liveNow}`,
-        liveDotColor: 'bg-success',
+            ? 'ডাক্তার এখন কত নম্বর রোগী দেখছেন তা রিয়েল-টাইমে জানুন, তাই চেম্বারে অকারণে ঘণ্টার পর ঘণ্টা বসে থাকতে হবে না।'
+            : 'Follow the real-time serial number from your SMS tracking link and leave home right when your turn draws near.',
+        reassurance: [
+          {
+            icon: Radio,
+            text:
+              locale === 'bn'
+                ? 'অ্যাসিস্ট্যান্ট Next চাপলেই সাথে সাথে লাইভ আপডেট হয়'
+                : 'Updates instantly as the desk advances the queue',
+          },
+          {
+            icon: CheckCircle2,
+            text:
+              locale === 'bn'
+                ? 'কোনো বিলম্ব হলে আনুমানিক সময়সহ স্পষ্ট নোটিশ'
+                : 'Transparent delay notice with honest wait-time disclaimer',
+          },
+        ],
         ticketHeader:
           locale === 'bn'
             ? `${shortChamberName} · লাইভ ট্র্যাকার`
@@ -142,14 +167,26 @@ export function CalmStepsSection({
           locale === 'bn'
             ? 'আসার আগেই ল্যাব রিপোর্ট আপলোড করুন'
             : 'Upload lab reports before your visit',
-        image: '/images/demo-ecg-cardiology-prep.jpg',
-        imageAlt:
+        summary:
           locale === 'bn'
-            ? 'পরামর্শের আগে ইসিজি ও রিপোর্ট পর্যালোচনা'
-            : 'Stethoscope and medical folder ready for report review',
-        photoBadge:
-          locale === 'bn' ? 'ব্যক্তিগত আপলোড' : 'Private Upload',
-        liveDotColor: 'bg-primary',
+            ? 'ইসিজি, ইকো বা রক্তের পরীক্ষার PDF বা ছবি ব্যক্তিগত ট্র্যাকিং লিংক থেকেই সুরক্ষিতভাবে পাঠান।'
+            : 'Attach ECG, echo, or blood-test PDFs and images straight from your private booking link ahead of your consultation.',
+        reassurance: [
+          {
+            icon: Lock,
+            text:
+              locale === 'bn'
+                ? 'সাইনড লিংক — ৯০ দিন পর স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়'
+                : 'Private signed links with 90-day automatic retention cleanup',
+          },
+          {
+            icon: CheckCircle2,
+            text:
+              locale === 'bn'
+                ? 'শেষ ভিজিটের ৭ দিনের মধ্যে রিপোর্ট দেখানো সম্পূর্ণ ফ্রি'
+                : 'Follow-up lab report review is free within 7 days of your visit',
+          },
+        ],
         ticketHeader:
           locale === 'bn'
             ? `${shortChamberName} · রিপোর্ট ভল্ট`
@@ -159,7 +196,7 @@ export function CalmStepsSection({
           locale === 'bn' ? 'পরীক্ষার প্রস্তুতি জানুন' : 'Read Test Prep Guides',
       },
     ],
-    [locale, liveNow, shortChamberName],
+    [locale, shortChamberName],
   );
 
   return (
@@ -176,17 +213,17 @@ export function CalmStepsSection({
         <p className="text-xs font-medium text-muted-foreground sm:text-sm">
           {locale === 'bn'
             ? 'যেকোনো ধাপে ক্লিক করে বুকিং থেকে পরামর্শ পর্যন্ত আপনার ফোনের অভিজ্ঞতা দেখুন।'
-            : 'Select any step to preview what patients see on their phone from booking to visit.'}
+            : 'Select any step to preview the real patient workflow from booking to consultation.'}
         </p>
       </div>
 
-      {/* Expanding Editorial Filmstrip */}
+      {/* Zero-Photo Expanding Product Filmstrip */}
       <div
         role="group"
         aria-label={
           locale === 'bn' ? 'চেম্বার ভিজিটের ৩টি ধাপ' : 'Chamber visit steps'
         }
-        className="flex flex-col gap-3 lg:min-h-[348px] lg:flex-row lg:items-stretch lg:gap-3.5"
+        className="flex flex-col gap-3 lg:min-h-[320px] lg:flex-row lg:items-stretch lg:gap-3.5"
       >
         {calmSteps.map((step, index) => {
           const StepIcon = step.icon;
@@ -201,7 +238,7 @@ export function CalmStepsSection({
                 aria-label={`${step.num}. ${step.title}`}
                 onClick={() => setActiveStepIndex(index)}
                 className={`group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:w-[98px] lg:shrink-0 lg:flex-col lg:px-2 lg:py-5 lg:text-center ${
-                  index === 0 ? 'bg-muted/75' : 'bg-surface'
+                  index === 0 ? 'bg-muted/65' : 'bg-surface'
                 }`}
               >
                 <div className="flex items-center gap-3 lg:flex-col lg:gap-1.5">
@@ -230,46 +267,77 @@ export function CalmStepsSection({
               key={step.id}
               data-testid="interactive-step-stage"
               aria-label={step.title}
-              className="mc-stage-enter min-w-0 flex-1 rounded-2xl border border-primary bg-surface p-4 shadow-sm sm:p-5"
+              className="mc-stage-enter min-w-0 flex-1 rounded-2xl border border-primary/60 bg-surface p-5 shadow-xs sm:p-6"
             >
-              <div className="grid h-full gap-4 md:grid-cols-[1.08fr_1fr] md:items-center lg:gap-5">
-                {/* Left — Serene Editorial Photo with Live Badge & Timestamp */}
-                <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted md:aspect-auto md:h-full md:min-h-[296px]">
-                  <img
-                    src={step.image}
-                    alt={step.imageAlt}
-                    className="h-full w-full object-cover"
-                  />
+              <div className="grid h-full gap-6 md:grid-cols-[1.08fr_1fr] md:items-center">
+                {/* Left — Pure Typographic Context & Reassurance (zero recycled photos) */}
+                <div className="flex h-full flex-col justify-between gap-5">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
+                        {step.num}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 font-mono text-xs font-semibold text-primary tabular-nums">
+                        {step.timeCaption}
+                      </span>
+                    </div>
 
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3 py-1 text-xs font-semibold text-foreground shadow-xs">
-                    <span
-                      className={`mc-live-dot inline-block h-2 w-2 rounded-full ${step.liveDotColor}`}
+                    <div className="space-y-2">
+                      <h3 className="text-balance text-xl font-bold leading-snug text-foreground sm:text-2xl">
+                        {step.title}
+                      </h3>
+                      <p className="max-w-[52ch] text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                        {step.summary}
+                      </p>
+                    </div>
+
+                    <ul className="space-y-2.5 border-t border-border pt-4">
+                      {step.reassurance.map((item) => {
+                        const ItemIcon = item.icon;
+                        return (
+                          <li
+                            key={item.text}
+                            className="flex items-start gap-2.5 text-xs font-medium leading-relaxed text-foreground sm:text-sm"
+                          >
+                            <ItemIcon
+                              className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                              aria-hidden={true}
+                            />
+                            <span>{item.text}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={step.href}
+                    className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-muted px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <span>{step.linkLabel}</span>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0"
                       aria-hidden={true}
                     />
-                    <span className="tabular-nums">{step.photoBadge}</span>
-                  </span>
-
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3 py-1 text-xs font-medium text-foreground shadow-xs tabular-nums">
-                    {step.timeCaption}
-                  </span>
+                  </Link>
                 </div>
 
-                {/* Right — Authentic Patient Phone Ticket Artifact */}
-                <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
+                {/* Right — Authentic Patient Phone Ticket Artifact (the real product!) */}
+                <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-xs">
                   <div className="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-primary-foreground">
                     <span className="truncate text-sm font-semibold">
                       {step.ticketHeader}
                     </span>
-                    <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums">
+                    <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums">
                       {locale === 'bn'
                         ? `ধাপ ${step.num}/৩`
                         : `Step ${step.num}/3`}
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                  <div className="flex flex-1 flex-col justify-center gap-4 p-5">
                     {step.id === 'step-book' && (
-                      <div className="space-y-3.5">
+                      <div className="space-y-4">
                         <div className="space-y-1">
                           <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl tabular-nums">
                             {sessionWindowLabel}
@@ -281,32 +349,36 @@ export function CalmStepsSection({
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-background p-2.5 text-center text-xs">
+                        <dl className="grid grid-cols-3 gap-2 border-y border-border py-3 text-center text-xs">
                           <div>
-                            <p className="text-muted-foreground">
+                            <dt className="text-muted-foreground">
                               {locale === 'bn' ? 'নতুন' : 'New'}
-                            </p>
-                            <p className="mt-0.5 font-bold text-foreground tabular-nums">
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-bold text-foreground tabular-nums">
                               {formatBdt(resolvedFees.new, locale)}
-                            </p>
+                            </dd>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">
+                            <dt className="text-muted-foreground">
                               {locale === 'bn' ? 'ফলো-আপ' : 'Follow-up'}
-                            </p>
-                            <p className="mt-0.5 font-bold text-foreground tabular-nums">
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-bold text-foreground tabular-nums">
                               {formatBdt(resolvedFees.followUp, locale)}
-                            </p>
+                            </dd>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">
+                            <dt className="text-muted-foreground">
                               {locale === 'bn' ? 'রিপোর্ট' : 'Report'}
-                            </p>
-                            <p className="mt-0.5 font-bold text-success tabular-nums">
-                              {formatBdt(resolvedFees.report, locale)}
-                            </p>
+                            </dt>
+                            <dd className="mt-0.5 text-sm font-bold text-success tabular-nums">
+                              {resolvedFees.report === 0
+                                ? locale === 'bn'
+                                  ? 'ফ্রি'
+                                  : 'Free'
+                                : formatBdt(resolvedFees.report, locale)}
+                            </dd>
                           </div>
-                        </div>
+                        </dl>
 
                         <div className="flex items-center justify-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground">
                           <CheckCircle2
@@ -323,7 +395,7 @@ export function CalmStepsSection({
                     )}
 
                     {step.id === 'step-live' && (
-                      <div className="space-y-3.5">
+                      <div className="space-y-4">
                         <div className="space-y-1">
                           <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
                             {locale === 'bn'
@@ -365,9 +437,9 @@ export function CalmStepsSection({
                     )}
 
                     {step.id === 'step-reports' && (
-                      <div className="space-y-3.5">
-                        <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
-                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-3 border-b border-border pb-3.5">
+                          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
                             <FileText className="h-5 w-5" aria-hidden={true} />
                           </span>
                           <div className="min-w-0 flex-1">
@@ -376,8 +448,8 @@ export function CalmStepsSection({
                             </p>
                             <p className="text-xs text-muted-foreground tabular-nums">
                               {locale === 'bn'
-                                ? '১.২ MB · পরামর্শের আগেই সংযুক্ত'
-                                : '1.2 MB · Ready before consultation'}
+                                ? 'পরামর্শের আগেই সংযুক্ত (PDF / ছবি · সর্বোচ্চ ৫ MB)'
+                                : 'Attached ahead of visit (PDF / image · max 5 MB)'}
                             </p>
                           </div>
                           <CheckCircle2
@@ -405,17 +477,6 @@ export function CalmStepsSection({
                         </p>
                       </div>
                     )}
-
-                    <Link
-                      href={step.href}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      <span>{step.linkLabel}</span>
-                      <ArrowRight
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden={true}
-                      />
-                    </Link>
                   </div>
                 </div>
               </div>
