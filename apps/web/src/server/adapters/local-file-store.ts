@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { DomainError } from '../services/booking-service';
 
@@ -15,6 +16,10 @@ function getDefaultUploadsDir(): string {
   const envDir = process.env.MYCHAMBER_UPLOADS_DIR?.trim();
   if (envDir) {
     return path.resolve(envDir);
+  }
+  if (process.env.VERCEL) {
+    // Vercel serverless filesystem is read-only except /tmp (ephemeral demo preview).
+    return path.join(os.tmpdir(), 'mychamber-data', 'uploads');
   }
   return path.resolve(process.cwd(), '.data', 'uploads');
 }

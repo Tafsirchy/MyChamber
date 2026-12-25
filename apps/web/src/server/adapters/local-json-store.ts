@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDemoSeedState,
@@ -30,6 +31,10 @@ function getDefaultDbPath(): string {
   const envPath = process.env.MYCHAMBER_DB_PATH?.trim();
   if (envPath) {
     return path.resolve(envPath);
+  }
+  if (process.env.VERCEL) {
+    // Vercel serverless filesystem is read-only except /tmp (ephemeral demo preview).
+    return path.join(os.tmpdir(), 'mychamber-data', 'mychamber-db.json');
   }
   return path.resolve(process.cwd(), '.data', 'mychamber-db.json');
 }
