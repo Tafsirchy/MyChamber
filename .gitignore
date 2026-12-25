@@ -9,3 +9,7 @@ test-results/
 *.tsbuildinfo
 .env
 .env.local
+.vercel/
+
+.vercel
+.env*
