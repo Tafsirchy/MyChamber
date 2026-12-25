@@ -105,9 +105,9 @@ export function PanelLoginView({
   return (
     <div className="grid min-h-dvh w-full bg-background lg:h-dvh lg:grid-cols-[minmax(320px,38%)_1fr] lg:overflow-hidden">
       {/* Left Panel — Compact Ink Teal Clinical Workspace Anchor */}
-      <aside className="flex flex-col justify-between gap-6 bg-foreground px-6 py-6 text-white sm:px-8 lg:h-dvh lg:px-10 lg:py-8">
+      <aside className="flex min-w-0 flex-col justify-between gap-6 bg-foreground px-6 py-6 text-white sm:px-8 lg:h-dvh lg:px-10 lg:py-8">
         <div className="space-y-6">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <a
               href="/"
               className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -194,8 +194,8 @@ export function PanelLoginView({
       </aside>
 
       {/* Right Panel — Fits Cleanly Inside One Laptop Viewport */}
-      <main className="flex flex-col justify-between gap-4 px-4 py-5 sm:px-8 lg:h-dvh lg:overflow-y-auto lg:px-12 lg:py-7">
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-4">
+      <main className="flex min-w-0 flex-col justify-between gap-4 px-4 py-5 sm:px-8 lg:h-dvh lg:overflow-y-auto lg:px-12 lg:py-7">
+        <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col justify-center gap-4">
           {/* Single Inline Header Row (Title + Locale Toggle) */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -304,7 +304,7 @@ export function PanelLoginView({
                         </span>
                       </div>
 
-                      <p className="truncate text-xs font-medium text-foreground/80">
+                      <p className="text-xs font-medium text-foreground/80 sm:truncate">
                         {account.name} ·{' '}
                         <span className="font-normal text-muted-foreground">
                           {getCapabilitySummary(account, scopedChambers)}
