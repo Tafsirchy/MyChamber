@@ -195,7 +195,7 @@ export function ChamberGallerySection({
         })}
       </div>
 
-      {/* Accessible Fullscreen Lightbox Dialog */}
+      {/* Accessible Viewport-Safe Fullscreen Lightbox Dialog */}
       {isOpen && activePhoto && lightboxIndex !== null && (
         <div
           role="dialog"
@@ -203,17 +203,17 @@ export function ChamberGallerySection({
           aria-labelledby="gallery-lightbox-title"
           data-testid="gallery-lightbox"
           onClick={closeLightbox}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/90 p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-foreground/90 p-3 sm:p-5"
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="mc-stage-enter relative flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-2xl"
+            className="mc-stage-enter relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-2xl sm:max-h-[calc(100dvh-2.5rem)]"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:px-5 sm:py-3">
               <div className="min-w-0">
                 <h3
                   id="gallery-lightbox-title"
-                  className="truncate text-base font-bold text-foreground sm:text-lg"
+                  className="truncate text-sm font-bold text-foreground sm:text-base"
                 >
                   {cleanRoomTitle(activePhoto.title[locale])}
                 </h3>
@@ -237,14 +237,14 @@ export function ChamberGallerySection({
               </button>
             </div>
 
-            <div className="relative aspect-[16/10] w-full bg-muted">
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#0E2629]">
               <img
                 src={
                   activePhoto.mediaUrl ||
                   '/images/demo-chamber-consultation.jpg'
                 }
                 alt={cleanRoomTitle(activePhoto.title[locale])}
-                className="h-full w-full object-cover"
+                className="max-h-[calc(100dvh-12rem)] w-full object-contain sm:max-h-[calc(100dvh-13rem)]"
               />
 
               {galleryItems.length > 1 && (
@@ -273,13 +273,13 @@ export function ChamberGallerySection({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5 sm:py-4">
-              <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-5">
+              <p className="max-w-[65ch] text-xs leading-relaxed text-muted-foreground sm:text-sm">
                 {activePhoto.body[locale]}
               </p>
 
               {galleryItems.length > 1 && (
-                <span className="text-xs font-medium text-muted-foreground">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">
                   {locale === 'bn'
                     ? 'কীবোর্ড: ← / → অথবা Esc'
                     : 'Keyboard: ← / → to browse · Esc to close'}
