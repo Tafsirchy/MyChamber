@@ -345,6 +345,27 @@ describe('HomeView', () => {
     fireEvent.click(screen.getByRole('button', { name: /All Areas/i }));
     expect(servicesIndex.querySelectorAll('a')).toHaveLength(6);
 
+    // Interactive Health Guides spotlight + playlist switching & filter sync
+    const guideSpotlight = screen.getByTestId('health-guide-spotlight');
+    const guidePlaylist = screen.getByTestId('health-guide-playlist');
+    expect(guideSpotlight.textContent).toContain(
+      'Understanding Blood Pressure Readings at Home',
+    );
+    expect(guidePlaylist.querySelectorAll('button')).toHaveLength(5);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /How to Measure BP Correctly at Home/i,
+      }),
+    );
+    expect(screen.getByTestId('health-guide-spotlight').textContent).toContain(
+      'Open Video Guide',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Videos\s*2/i }));
+    expect(
+      screen.getByTestId('health-guide-playlist').querySelectorAll('button'),
+    ).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /^All\s*5$/i }));
+
     // Interactive Gallery thumbnail switches spotlight room
     fireEvent.click(
       screen.getByRole('button', { name: /Calm Waiting Lounge/i }),

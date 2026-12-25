@@ -535,17 +535,38 @@ export function HeroSection({
                       <div>
                         <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                           <span
-                            className="mc-live-dot inline-block h-2 w-2 rounded-full bg-success"
+                            className={`${
+                              liveCurrentSerial > 0
+                                ? 'mc-live-dot bg-success'
+                                : 'bg-primary/60'
+                            } inline-block h-2 w-2 rounded-full`}
                             aria-hidden={true}
                           />
-                          <span>{t.patient.liveQueueNow}</span>
+                          <span>
+                            {liveCurrentSerial > 0
+                              ? t.patient.liveQueueNow
+                              : locale === 'bn'
+                                ? 'সেশন সময়'
+                                : 'Queue Status'}
+                          </span>
                         </p>
-                        <p
-                          data-testid="hero-live-serial"
-                          className="mt-1 font-mono text-3xl font-bold tabular-nums text-foreground"
-                        >
-                          #{formatDigits(liveCurrentSerial, locale)}
-                        </p>
+                        {liveCurrentSerial > 0 ? (
+                          <p
+                            data-testid="hero-live-serial"
+                            className="mt-1 font-mono text-3xl font-bold tabular-nums text-foreground"
+                          >
+                            #{formatDigits(liveCurrentSerial, locale)}
+                          </p>
+                        ) : (
+                          <p
+                            data-testid="hero-live-serial"
+                            className="mt-1.5 text-base font-bold leading-snug text-foreground tabular-nums"
+                          >
+                            {locale === 'bn'
+                              ? `শুরু ${formatTime12h(activeSession.startTime, 'bn')}`
+                              : `Opens ${formatTime12h(activeSession.startTime, 'en')}`}
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -563,15 +584,21 @@ export function HeroSection({
                       </div>
                     </div>
 
-                    <div
-                      className="h-2 w-full overflow-hidden rounded-full bg-surface"
-                      aria-hidden={true}
-                    >
+                    {activeSession.onlineCapacity > 0 && (
                       <div
-                        className="h-full rounded-full bg-primary transition-all duration-300"
-                        style={{ width: `${fillPct}%` }}
-                      />
-                    </div>
+                        className="h-2 w-full overflow-hidden rounded-full bg-surface"
+                        aria-hidden={true}
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary transition-all duration-300"
+                          style={{
+                            width: `${
+                              activeSession.onlineBooked > 0 ? fillPct : 0
+                            }%`,
+                          }}
+                        />
+                      </div>
+                    )}
 
                     {activeSession.delayMinutes > 0 && (
                       <div className="flex items-center gap-2 rounded-xl border border-[#D99B26] bg-[var(--warning)] px-3 py-2 text-xs font-semibold text-[var(--foreground)]">
