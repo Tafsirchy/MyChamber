@@ -229,6 +229,7 @@ export const AppointmentSchema = z.object({
     age: z.number().int().min(0).max(120),
     gender: GenderSchema.optional(),
     phone: z.string().min(1),
+    email: z.string().email().optional(),
   }),
   chiefComplaint: z.string().max(500).optional(),
   priorityReason: z.string().optional(),
@@ -253,6 +254,7 @@ export const PatientSchema = z.object({
   age: z.number().int().min(0).max(120),
   gender: GenderSchema.optional(),
   phone: z.string().min(1),
+  email: z.string().email().optional(),
   lastVisitAt: z.string().nullable().default(null),
   noShowCount: z.number().int().nonnegative().default(0),
   createdAt: z.string(),
@@ -320,8 +322,10 @@ export const NotificationSchema = z.object({
   id: z.string().min(1),
   doctorId: z.string().min(1),
   appointmentId: z.string().optional(),
-  channel: z.enum(['sms', 'whatsapp', 'in_app']),
-  recipientPhone: z.string().min(1),
+  channel: z.enum(['sms', 'whatsapp', 'email', 'in_app']),
+  recipientPhone: z.string().default(''),
+  recipientEmail: z.string().email().optional(),
+  subject: z.string().optional(),
   template: z.string().min(1),
   message: z.string().min(1),
   sendAt: z.string(),
@@ -353,6 +357,12 @@ export const OnlineBookingInputSchema = z
     phone: z
       .string()
       .regex(BD_PHONE_REGEX, 'Enter a valid 11-digit Bangladeshi mobile number'),
+    email: z
+      .union([
+        z.string().trim().email('Enter a valid email address'),
+        z.literal(''),
+      ])
+      .optional(),
     visitType: VisitTypeSchema,
     chiefComplaint: z.string().trim().max(500).optional(),
     otpCode: z.string().regex(/^\d{4,6}$/).optional(),

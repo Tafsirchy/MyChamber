@@ -28,8 +28,10 @@ import type {
   AuthAdapter,
   DataStore,
   DatabaseState,
+  EmailAdapter,
   OtpSendResult,
   RealtimeBus,
+  SendEmailInput,
   SmsAdapter,
 } from '../adapters/types';
 import { DEMO_DOCTOR_ID } from '../seed/demo-seed';
@@ -93,6 +95,7 @@ interface ResolvePatientParams {
   age: number;
   gender?: Gender;
   phone: string;
+  email?: string;
   nowIso: string;
 }
 
@@ -122,6 +125,9 @@ function resolveOrCreatePatient(
     if (params.gender) {
       existing.gender = params.gender;
     }
+    if (params.email) {
+      existing.email = params.email;
+    }
     return existing;
   }
 
@@ -133,6 +139,7 @@ function resolveOrCreatePatient(
     age: params.age,
     gender: params.gender,
     phone: params.phone,
+    ...(params.email ? { email: params.email } : {}),
     lastVisitAt: null,
     noShowCount: 0,
     createdAt: params.nowIso,
@@ -168,7 +175,15 @@ export class BookingService {
     private readonly store: DataStore,
     private readonly smsAdapter: SmsAdapter,
     private readonly realtimeBus: RealtimeBus,
+    private readonly emailAdapter?: EmailAdapter,
   ) {}
+
+  private async dispatchEmails(emails: SendEmailInput[]): Promise<void> {
+    if (!this.emailAdapter || emails.length === 0) return;
+    await Promise.allSettled(
+      emails.map((mail) => this.emailAdapter!.sendEmail(mail)),
+    );
+  }
 
   async requestOtp(
     phone: string,
@@ -324,12 +339,16 @@ export class BookingService {
       }
 
       const nowIso = new Date().toISOString();
+      const normalizedEmail = input.email?.trim()
+        ? input.email.trim().toLowerCase()
+        : undefined;
       const patient = resolveOrCreatePatient(state, {
         doctorId: doctor.id,
         name: input.patientName,
         age: input.age,
         gender: input.gender,
         phone: input.phone,
+        email: normalizedEmail,
         nowIso,
       });
 
@@ -362,6 +381,7 @@ export class BookingService {
           age: patient.age,
           gender: patient.gender,
           phone: patient.phone,
+          ...(normalizedEmail ? { email: normalizedEmail } : {}),
         },
         chiefComplaint: input.chiefComplaint,
         feeExpected: feeSuggestion.suggestedFee,
@@ -382,6 +402,22 @@ export class BookingService {
         message: `Serial #${appointment.serial} confirmed at ${chamber.name.en} on ${session.date} (${session.startTime}). Track: /booking/${appointment.trackingToken}`,
       });
 
+      const pendingEmails: SendEmailInput[] = [];
+      if (normalizedEmail) {
+        pendingEmails.push({
+          doctorId: doctor.id,
+          appointmentId: appointment.id,
+          recipientEmail: normalizedEmail,
+          subject: `Serial #${appointment.serial} Confirmed — ${chamber.name.en}`,
+          template: 'booking_confirmed',
+          message: `Dear ${patient.name},\n\nYour appointment with ${doctor.name.en} is confirmed.\nSerial: #${appointment.serial}\nChamber: ${chamber.name.en}\nDate & Time: ${session.date} (${session.startTime}–${session.endTime})\nExpected Fee: ৳${feeSuggestion.suggestedFee}\nTracking Token: ${appointment.trackingToken}\n\nPlease arrive 15 minutes before your estimated window.`,
+          doctorName: doctor.name.en,
+          actionUrl: `/booking/${appointment.trackingToken}`,
+          actionLabel: 'Track Live Serial',
+          isDemo: doctor.isDemo,
+        });
+      }
+
       return {
         ok: true as const,
         isDuplicate: false as const,
@@ -390,6 +426,7 @@ export class BookingService {
         session,
         chamber,
         notification,
+        pendingEmails,
       };
     });
 
@@ -402,6 +439,7 @@ export class BookingService {
     }
 
     if (!result.isDuplicate) {
+      await this.dispatchEmails(result.pendingEmails);
       this.realtimeBus.publish(doctorId, {
         type: 'booking.created',
         sessionId: result.session.id,
@@ -547,6 +585,7 @@ export class BookingService {
           age: patient.age,
           gender: patient.gender,
           phone: patient.phone,
+          ...(patient.email ? { email: patient.email } : {}),
         },
         chiefComplaint: input.chiefComplaint,
         feeExpected: feeSuggestion.suggestedFee,
@@ -687,12 +726,32 @@ export class BookingService {
         message: `Serial #${appointment.serial} at ${chamber?.name.en ?? 'the chamber'} on ${session.date} has been cancelled.`,
       });
 
+      const doctor = state.doctors.find((d) => d.id === doctorId);
+      const pendingEmails: SendEmailInput[] = [];
+      if (appointment.patientSnapshot.email) {
+        pendingEmails.push({
+          doctorId,
+          appointmentId: appointment.id,
+          recipientEmail: appointment.patientSnapshot.email,
+          subject: `Serial #${appointment.serial} Cancelled — ${chamber?.name.en ?? 'Chamber'}`,
+          template: 'booking_cancelled',
+          message: `Dear ${appointment.patientSnapshot.name},\n\nYour appointment (Serial #${appointment.serial}) at ${chamber?.name.en ?? 'the chamber'} on ${session.date} has been cancelled as requested.\n\nYou can book a new serial anytime from the chamber website.`,
+          doctorName: doctor?.name.en,
+          actionUrl: '/book',
+          actionLabel: 'Book Another Serial',
+          isDemo: doctor?.isDemo,
+        });
+      }
+
       return {
         appointment,
         session,
         notification,
+        pendingEmails,
       };
     });
+
+    await this.dispatchEmails(result.pendingEmails);
 
     this.realtimeBus.publish(doctorId, {
       type: 'booking.cancelled',
@@ -708,7 +767,11 @@ export class BookingService {
       },
     });
 
-    return result;
+    return {
+      appointment: result.appointment,
+      session: result.session,
+      notification: result.notification,
+    };
   }
 }
 

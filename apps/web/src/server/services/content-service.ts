@@ -38,6 +38,7 @@ export const UpdateDoctorProfileInputSchema = z.object({
 });
 
 export const UpdateSettingsInputSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').optional(),
   defaultLocale: LocaleSchema.optional(),
   lateSkipOffset: z.number().int().min(1).optional(),
   theme: z
@@ -390,6 +391,9 @@ export class ContentService {
 
       const nowIso = new Date().toISOString();
 
+      if (input.email !== undefined) {
+        doctor.email = input.email;
+      }
       if (input.defaultLocale !== undefined) {
         doctor.defaultLocale = input.defaultLocale;
       }

@@ -22,7 +22,9 @@ import type {
   Actor,
   DataStore,
   DatabaseState,
+  EmailAdapter,
   RealtimeBus,
+  SendEmailInput,
   SmsAdapter,
 } from '../adapters/types';
 import { DomainError } from './booking-service';
@@ -343,7 +345,15 @@ export class ScheduleService {
     private readonly store: DataStore,
     private readonly smsAdapter: SmsAdapter,
     private readonly realtimeBus: RealtimeBus,
+    private readonly emailAdapter?: EmailAdapter,
   ) {}
+
+  private async dispatchEmails(emails: SendEmailInput[]): Promise<void> {
+    if (!this.emailAdapter || emails.length === 0) return;
+    await Promise.allSettled(
+      emails.map((mail) => this.emailAdapter!.sendEmail(mail)),
+    );
+  }
 
   async ensureUpcomingSessions(
     doctorId: string,
@@ -773,6 +783,8 @@ export class ScheduleService {
       const cancelledSessions: Array<{ id: string; chamberId: string }> = [];
       const updatedSessions: Array<{ id: string; chamberId: string }> = [];
       const notifications: Notification[] = [];
+      const pendingEmails: SendEmailInput[] = [];
+      const doctor = state.doctors.find((d) => d.id === actor.doctorId);
       let affectedCount = 0;
 
       const matchingSessions = state.sessions.filter(
@@ -803,15 +815,43 @@ export class ScheduleService {
         for (const apt of affectedAppointments) {
           apt.status = 'cancelled';
           apt.updatedAt = nowIso;
+          const msg = `Chamber at ${chamber.name.en} is closed on ${input.date}${reasonSuffix}. Serial #${apt.serial} has been cancelled.`;
           notifications.push(
             this.smsAdapter.queueSmsInState(state, {
               doctorId: actor.doctorId,
               appointmentId: apt.id,
               recipientPhone: apt.patientSnapshot.phone,
               template: 'holiday_cancelled',
-              message: `Chamber at ${chamber.name.en} is closed on ${input.date}${reasonSuffix}. Serial #${apt.serial} has been cancelled.`,
+              message: msg,
             }),
           );
+          if (apt.patientSnapshot.email) {
+            pendingEmails.push({
+              doctorId: actor.doctorId,
+              appointmentId: apt.id,
+              recipientEmail: apt.patientSnapshot.email,
+              subject: `Session Cancelled (${input.date}) — ${chamber.name.en}`,
+              template: 'holiday_cancelled',
+              message: `Dear ${apt.patientSnapshot.name},\n\n${msg}`,
+              doctorName: doctor?.name.en,
+              actionUrl: '/schedule',
+              actionLabel: 'View Upcoming Schedule',
+              isDemo: doctor?.isDemo,
+            });
+          }
+        }
+        if (doctor?.email && affectedCount > 0) {
+          pendingEmails.push({
+            doctorId: actor.doctorId,
+            recipientEmail: doctor.email,
+            subject: `Schedule Exception Cancelled ${affectedCount} Booking(s) — ${chamber.name.en}`,
+            template: 'holiday_cancelled_summary',
+            message: `Chamber at ${chamber.name.en} was marked closed on ${input.date}${reasonSuffix}. ${affectedCount} booking(s) were cancelled and notified.`,
+            doctorName: doctor.name.en,
+            actionUrl: '/panel/doctor',
+            actionLabel: 'Open Doctor Dashboard',
+            isDemo: doctor.isDemo,
+          });
         }
       } else if (input.type === 'modified') {
         for (const sess of matchingSessions) {
@@ -861,8 +901,11 @@ export class ScheduleService {
         updatedSessions,
         affectedCount,
         notifications,
+        pendingEmails,
       };
     });
+
+    await this.dispatchEmails(txResult.pendingEmails);
 
     for (const sess of txResult.cancelledSessions) {
       this.realtimeBus.publish(actor.doctorId, {
@@ -1036,6 +1079,8 @@ export class ScheduleService {
         }
 
         const notifications: Notification[] = [];
+      const pendingEmails: SendEmailInput[] = [];
+      const doctor = state.doctors.find((d) => d.id === actor.doctorId);
         const migratedBookings: Array<{
           appointmentId: string;
           previousSessionId: string;
@@ -1129,29 +1174,73 @@ export class ScheduleService {
               chamberId: targetSession.chamberId,
             });
 
+            const msg = `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Your appointment has been moved to ${targetSession.date} (${targetSession.startTime}) with new Serial #${apt.serial}. Track: /booking/${apt.trackingToken}`;
             notifications.push(
               this.smsAdapter.queueSmsInState(state, {
                 doctorId: actor.doctorId,
                 appointmentId: apt.id,
                 recipientPhone: apt.patientSnapshot.phone,
                 template: 'holiday_rescheduled',
-                message: `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Your appointment has been moved to ${targetSession.date} (${targetSession.startTime}) with new Serial #${apt.serial}. Track: /booking/${apt.trackingToken}`,
+                message: msg,
               }),
             );
+            if (apt.patientSnapshot.email) {
+              pendingEmails.push({
+                doctorId: actor.doctorId,
+                appointmentId: apt.id,
+                recipientEmail: apt.patientSnapshot.email,
+                subject: `Appointment Rescheduled — New Serial #${apt.serial}`,
+                template: 'holiday_rescheduled',
+                message: `Dear ${apt.patientSnapshot.name},\n\n${msg}`,
+                doctorName: doctor?.name.en,
+                actionUrl: `/booking/${apt.trackingToken}`,
+                actionLabel: 'Track New Serial',
+                isDemo: doctor?.isDemo,
+              });
+            }
           } else {
             apt.status = 'cancelled';
             apt.updatedAt = nowIso;
             cancelledFallbackCount += 1;
+            const msg = `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Serial #${apt.serial} has been cancelled.`;
             notifications.push(
               this.smsAdapter.queueSmsInState(state, {
                 doctorId: actor.doctorId,
                 appointmentId: apt.id,
                 recipientPhone: apt.patientSnapshot.phone,
                 template: 'holiday_cancelled',
-                message: `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Serial #${apt.serial} has been cancelled.`,
+                message: msg,
               }),
             );
+            if (apt.patientSnapshot.email) {
+              pendingEmails.push({
+                doctorId: actor.doctorId,
+                appointmentId: apt.id,
+                recipientEmail: apt.patientSnapshot.email,
+                subject: `Holiday Notice (${input.from} to ${input.to}) — Serial #${apt.serial} Cancelled`,
+                template: 'holiday_cancelled',
+                message: `Dear ${apt.patientSnapshot.name},\n\n${msg}`,
+                doctorName: doctor?.name.en,
+                actionUrl: '/schedule',
+                actionLabel: 'View Upcoming Sessions',
+                isDemo: doctor?.isDemo,
+              });
+            }
           }
+        }
+
+        if (doctor?.email) {
+          pendingEmails.push({
+            doctorId: actor.doctorId,
+            recipientEmail: doctor.email,
+            subject: `Leave Added (${input.from} to ${input.to}) — ${migratedBookings.length} Moved, ${cancelledFallbackCount} Cancelled`,
+            template: 'holiday_summary',
+            message: `Doctor leave (${input.from} to ${input.to}) was added with automatic migration: ${input.message.en}.\nSessions closed: ${affectedSessions.length}\nAffected bookings: ${affectedAppointments.length}\nRescheduled: ${migratedBookings.length}\nCancelled (no open slot): ${cancelledFallbackCount}`,
+            doctorName: doctor.name.en,
+            actionUrl: '/panel/doctor',
+            actionLabel: 'Open Doctor Dashboard',
+            isDemo: doctor.isDemo,
+          });
         }
 
         state.auditLogs.push(
@@ -1191,8 +1280,11 @@ export class ScheduleService {
           })),
           touchedTargets: Array.from(touchedTargets.values()),
           notifications,
+          pendingEmails,
         };
       });
+
+      await this.dispatchEmails(result.pendingEmails);
 
       for (const session of result.cancelledSessions) {
         this.realtimeBus.publish(actor.doctorId, {
@@ -1266,19 +1358,49 @@ export class ScheduleService {
       }
 
       const notifications: Notification[] = [];
+      const pendingEmails: SendEmailInput[] = [];
+      const doctor = state.doctors.find((d) => d.id === actor.doctorId);
       for (const apt of affectedAppointments) {
         apt.status = 'cancelled';
         apt.updatedAt = nowIso;
         const chamber = chamberMap.get(apt.chamberId);
+        const msg = `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Serial #${apt.serial} has been cancelled.`;
         notifications.push(
           this.smsAdapter.queueSmsInState(state, {
             doctorId: actor.doctorId,
             appointmentId: apt.id,
             recipientPhone: apt.patientSnapshot.phone,
             template: 'holiday_cancelled',
-            message: `Chamber at ${chamber?.name.en ?? 'clinic'} is closed (${input.from} to ${input.to}): ${input.message.en}. Serial #${apt.serial} has been cancelled.`,
+            message: msg,
           }),
         );
+        if (apt.patientSnapshot.email) {
+          pendingEmails.push({
+            doctorId: actor.doctorId,
+            appointmentId: apt.id,
+            recipientEmail: apt.patientSnapshot.email,
+            subject: `Holiday Notice (${input.from} to ${input.to}) — Serial #${apt.serial} Cancelled`,
+            template: 'holiday_cancelled',
+            message: `Dear ${apt.patientSnapshot.name},\n\n${msg}`,
+            doctorName: doctor?.name.en,
+            actionUrl: '/schedule',
+            actionLabel: 'View Upcoming Sessions',
+            isDemo: doctor?.isDemo,
+          });
+        }
+      }
+      if (doctor?.email) {
+        pendingEmails.push({
+          doctorId: actor.doctorId,
+          recipientEmail: doctor.email,
+          subject: `Leave Added (${input.from} to ${input.to}) — ${affectedAppointments.length} Cancelled`,
+          template: 'holiday_summary',
+          message: `Doctor leave (${input.from} to ${input.to}) was added: ${input.message.en}.\nSessions cancelled: ${affectedSessions.length}\nAffected bookings cancelled: ${affectedAppointments.length}`,
+          doctorName: doctor.name.en,
+          actionUrl: '/panel/doctor',
+          actionLabel: 'Open Doctor Dashboard',
+          isDemo: doctor.isDemo,
+        });
       }
 
       state.auditLogs.push(
@@ -1311,8 +1433,11 @@ export class ScheduleService {
           chamberId: s.chamberId,
         })),
         notifications,
+        pendingEmails,
       };
     });
+
+    await this.dispatchEmails(result.pendingEmails);
 
     for (const session of result.cancelledSessions) {
       this.realtimeBus.publish(actor.doctorId, {
@@ -1323,6 +1448,13 @@ export class ScheduleService {
       });
     }
 
-    return result;
+    return {
+      action: result.action,
+      holiday: result.holiday,
+      affectedCount: result.affectedCount,
+      affectedBookings: result.affectedBookings,
+      cancelledSessions: result.cancelledSessions,
+      notifications: result.notifications,
+    };
   }
 }

@@ -921,7 +921,9 @@ export class ReminderService {
 
     let visibleNotifications = state.notifications.filter(
       (n) =>
-        n.doctorId === actor.doctorId && n.template !== 'otp_verification',
+        n.doctorId === actor.doctorId &&
+        n.channel !== 'email' &&
+        n.template !== 'otp_verification',
     );
 
     if (allowedChamberIds) {

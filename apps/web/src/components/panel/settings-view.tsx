@@ -11,14 +11,23 @@ import {
   Globe,
   Loader2,
   Lock,
+  Mail,
   Palette,
+  RefreshCw,
   Save,
+  Send,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   UserCog,
 } from 'lucide-react';
-import type { BookingMode, Chamber, Doctor, Locale } from '@mychamber/shared';
+import type {
+  BookingMode,
+  Chamber,
+  Doctor,
+  Locale,
+  Notification,
+} from '@mychamber/shared';
 import { useI18n } from '@/components/providers/app-providers';
 import { BookingModeBadge } from '@/components/site/booking-mode-badge';
 import type { Actor } from '@/server/adapters/types';
@@ -32,6 +41,10 @@ export interface SettingsWorkspaceData {
 export interface SettingsViewProps {
   actor: Actor;
   initialData: SettingsWorkspaceData;
+  initialEmailState?: {
+    mode: 'mock' | 'resend';
+    notifications: Notification[];
+  };
 }
 
 interface ChamberDraft {
@@ -90,13 +103,30 @@ function parseNonNegativeInt(raw: string): number | null {
  * Uses Ink Teal & White surfaces with zero Coral buttons, per-chamber fee/pace controls,
  * granular assistant permissions, and BM&DC medical ethics compliance notice for testimonials.
  */
-export function SettingsView({ actor, initialData }: SettingsViewProps) {
+export function SettingsView({
+  actor,
+  initialData,
+  initialEmailState,
+}: SettingsViewProps) {
   const { locale } = useI18n();
   const isDoctor = actor.role === 'doctor' || actor.role === 'super_admin';
 
   const [defaultLocale, setDefaultLocale] = useState<Locale>(
     initialData.doctor.defaultLocale,
   );
+  const [doctorEmail, setDoctorEmail] = useState<string>(
+    initialData.doctor.email ?? '',
+  );
+  const [emailMode, setEmailMode] = useState<'mock' | 'resend'>(
+    initialEmailState?.mode ?? 'mock',
+  );
+  const [emailOutbox, setEmailOutbox] = useState<Notification[]>(
+    initialEmailState?.notifications ?? [],
+  );
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailMessage, setTestEmailMessage] = useState<string | null>(null);
+  const [testEmailError, setTestEmailError] = useState<string | null>(null);
   const [lateSkipOffset, setLateSkipOffset] = useState<string>(
     String(initialData.doctor.lateSkipOffset),
   );
@@ -124,6 +154,88 @@ export function SettingsView({ actor, initialData }: SettingsViewProps) {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  async function loadEmailOutbox() {
+    if (!isDoctor) return;
+    setEmailLoading(true);
+    try {
+      const response = await fetch('/api/v1/panel/email/outbox?limit=15', {
+        cache: 'no-store',
+      });
+      if (!response?.ok) return;
+      const data = (await response.json()) as {
+        mode?: 'mock' | 'resend';
+        notifications?: Notification[];
+      };
+      if (data.mode) setEmailMode(data.mode);
+      if (Array.isArray(data.notifications)) setEmailOutbox(data.notifications);
+    } catch {
+      // Keep existing outbox view intact on transient refresh errors
+    } finally {
+      setEmailLoading(false);
+    }
+  }
+
+  async function handleSendTestEmail() {
+    setSendingTestEmail(true);
+    setTestEmailMessage(null);
+    setTestEmailError(null);
+    const trimmed = doctorEmail.trim();
+    if (!trimmed) {
+      setTestEmailError(
+        locale === 'bn'
+          ? 'টেস্ট ইমেইল পাঠাতে প্রথমে একটি বৈধ ইমেইল ঠিকানা লিখুন।'
+          : 'Enter a valid notification email address first.',
+      );
+      setSendingTestEmail(false);
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/v1/panel/email/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: trimmed }),
+      });
+      const data = (await response.json()) as {
+        mode?: 'mock' | 'resend';
+        notification?: Notification;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        setTestEmailError(
+          data.error?.message ??
+            (locale === 'bn'
+              ? 'টেস্ট ইমেইল পাঠানো যায়নি।'
+              : 'Unable to send test email.'),
+        );
+        return;
+      }
+      if (data.mode) setEmailMode(data.mode);
+      if (data.notification?.status === 'failed') {
+        setTestEmailError(
+          locale === 'bn'
+            ? 'ইমেইল প্রেরণ ব্যর্থ হয়েছে। Resend API কনফিগারেশন যাচাই করুন।'
+            : 'Email delivery failed. Check your Resend API credentials.',
+        );
+      } else {
+        setTestEmailMessage(
+          locale === 'bn'
+            ? `${trimmed} ঠিকানায় টেস্ট ইমেইল পাঠানো হয়েছে (${data.mode === 'resend' ? 'Resend Live' : 'লোকাল আউটবক্স'})।`
+            : `Test email sent to ${trimmed} (${data.mode === 'resend' ? 'Resend Live' : 'Simulated Outbox'}).`,
+        );
+      }
+      await loadEmailOutbox();
+    } catch {
+      setTestEmailError(
+        locale === 'bn'
+          ? 'নেটওয়ার্ক ত্রুটির কারণে টেস্ট ইমেইল পাঠানো যায়নি।'
+          : 'Network error while sending test email.',
+      );
+    } finally {
+      setSendingTestEmail(false);
+    }
+  }
 
   if (!isDoctor) {
     return <DoctorAccessNotice />;
@@ -208,7 +320,22 @@ export function SettingsView({ actor, initialData }: SettingsViewProps) {
       });
     }
 
+    const trimmedDoctorEmail = doctorEmail.trim();
+    if (
+      trimmedDoctorEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedDoctorEmail)
+    ) {
+      setErrorMessage(
+        locale === 'bn'
+          ? 'সঠিক নোটিফিকেশন ইমেইল ঠিকানা লিখুন।'
+          : 'Enter a valid notification email address.',
+      );
+      setSaving(false);
+      return;
+    }
+
     const payload = {
+      ...(trimmedDoctorEmail ? { email: trimmedDoctorEmail } : {}),
       defaultLocale,
       lateSkipOffset: parsedLateSkip,
       theme: {
@@ -248,6 +375,7 @@ export function SettingsView({ actor, initialData }: SettingsViewProps) {
 
       if (data.doctor) {
         setDefaultLocale(data.doctor.defaultLocale);
+        setDoctorEmail(data.doctor.email ?? '');
         setLateSkipOffset(String(data.doctor.lateSkipOffset));
         setShowTestimonials(data.doctor.theme.showTestimonials);
         setCanViewCash(data.doctor.assistantPermissions.canViewCash);
@@ -804,7 +932,220 @@ export function SettingsView({ actor, initialData }: SettingsViewProps) {
         </div>
       </section>
 
-      {/* Section 4: BM&DC Medical Ethics & Testimonials Compliance */}
+      {/* Section 4: Email Notifications & Outbox Preview */}
+      <section
+        data-testid="email-settings-section"
+        className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+              <Mail className="h-5 w-5" aria-hidden={true} />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                {locale === 'bn'
+                  ? 'ইমেইল নোটিফিকেশন ও আউটবক্স'
+                  : 'Email Notifications & Outbox'}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {locale === 'bn'
+                  ? 'বুকিং রসিদ, ল্যাব রিপোর্ট অ্যালার্ট, বিলম্ব নোটিশ ও দিনশেষ সারাংশ — মেডিকেল ফাইল কখনো ইমেইলে সংযুক্ত করা হয় না।'
+                  : 'Booking receipts, lab report alerts, delay notices, and daily summaries — medical files are never attached.'}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              emailMode === 'resend'
+                ? 'bg-success/15 text-foreground'
+                : 'bg-muted text-foreground'
+            }`}
+          >
+            {emailMode === 'resend' ? (
+              <CheckCircle2
+                className="h-3.5 w-3.5 text-success"
+                aria-hidden={true}
+              />
+            ) : (
+              <Clock className="h-3.5 w-3.5 text-primary" aria-hidden={true} />
+            )}
+            <span>
+              {emailMode === 'resend'
+                ? locale === 'bn'
+                  ? 'Resend লাইভ'
+                  : 'Resend Live'
+                : locale === 'bn'
+                  ? 'সিমুলেটেড আউটবক্স (লোকাল)'
+                  : 'Simulated Outbox (Local)'}
+            </span>
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settings-doctor-email"
+              className="block text-sm font-semibold text-foreground"
+            >
+              {locale === 'bn'
+                ? 'চিকিৎসকের নোটিফিকেশন ইমেইল'
+                : 'Doctor Notification Email'}
+            </label>
+            <input
+              id="settings-doctor-email"
+              type="email"
+              inputMode="email"
+              value={doctorEmail}
+              onChange={(e) => setDoctorEmail(e.target.value)}
+              placeholder="doctor@yourchamber.com"
+              className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleSendTestEmail()}
+              disabled={sendingTestEmail}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-primary bg-surface px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+            >
+              {sendingTestEmail ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden={true} />
+              ) : (
+                <Send className="h-4 w-4 shrink-0" aria-hidden={true} />
+              )}
+              <span>
+                {sendingTestEmail
+                  ? locale === 'bn'
+                    ? 'পাঠানো হচ্ছে...'
+                    : 'Sending...'
+                  : locale === 'bn'
+                    ? 'টেস্ট ইমেইল পাঠান'
+                    : 'Send Test Email'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void loadEmailOutbox()}
+              disabled={emailLoading}
+              aria-label={locale === 'bn' ? 'আউটবক্স রিফ্রেশ করুন' : 'Refresh email outbox'}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${emailLoading ? 'animate-spin' : ''}`}
+                aria-hidden={true}
+              />
+            </button>
+          </div>
+        </div>
+
+        {testEmailError ? (
+          <p
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs font-medium text-[var(--danger)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden={true} />
+            <span>{testEmailError}</span>
+          </p>
+        ) : null}
+
+        {testEmailMessage ? (
+          <p
+            role="status"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs font-medium text-foreground"
+          >
+            <CheckCircle2
+              className="h-4 w-4 shrink-0 text-success"
+              aria-hidden={true}
+            />
+            <span>{testEmailMessage}</span>
+          </p>
+        ) : null}
+
+        <div className="mt-5 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {locale === 'bn' ? 'সাম্প্রতিক ইমেইল লগ' : 'Recent Email Outbox'}
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              {emailOutbox.length}{' '}
+              {locale === 'bn' ? 'টি ইমেইল' : 'messages'}
+            </span>
+          </div>
+
+          {emailOutbox.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+              {locale === 'bn'
+                ? 'এখনো কোনো ইমেইল পাঠানো হয়নি। উপরের "টেস্ট ইমেইল পাঠান" বাটনে ক্লিক করে পরীক্ষা করুন।'
+                : 'No emails recorded yet. Click "Send Test Email" above to preview delivery.'}
+            </p>
+          ) : (
+            <div className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
+              {emailOutbox.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-1.5 bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {item.subject ?? item.template}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.recipientEmail ?? '—'} · {item.template}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        item.status === 'sent'
+                          ? 'bg-success/15 text-foreground'
+                          : item.status === 'failed'
+                            ? 'bg-[var(--danger)]/15 text-[var(--danger)]'
+                            : 'bg-[#F2B441] text-[#0B3B40]'
+                      }`}
+                    >
+                      {item.status === 'sent' ? (
+                        <CheckCircle2
+                          className="h-3 w-3 text-success"
+                          aria-hidden={true}
+                        />
+                      ) : item.status === 'failed' ? (
+                        <AlertCircle className="h-3 w-3" aria-hidden={true} />
+                      ) : (
+                        <Clock className="h-3 w-3" aria-hidden={true} />
+                      )}
+                      <span>
+                        {item.status === 'sent'
+                          ? locale === 'bn'
+                            ? 'প্রেরিত'
+                            : 'Sent'
+                          : item.status === 'failed'
+                            ? locale === 'bn'
+                              ? 'ব্যর্থ'
+                              : 'Failed'
+                            : locale === 'bn'
+                              ? 'কিউতে'
+                              : 'Queued'}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      {new Date(item.createdAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 5: BM&DC Medical Ethics & Testimonials Compliance */}
       <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

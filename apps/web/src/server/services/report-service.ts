@@ -9,7 +9,13 @@ import {
 } from '@mychamber/shared';
 import { z } from 'zod';
 import type { FileStore } from '../adapters/local-file-store';
-import type { Actor, DataStore, RealtimeBus } from '../adapters/types';
+import type {
+  Actor,
+  DataStore,
+  EmailAdapter,
+  RealtimeBus,
+  SendEmailInput,
+} from '../adapters/types';
 import { DomainError } from './booking-service';
 
 export const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -266,6 +272,7 @@ export class ReportService {
     secret: string = process.env.MYCHAMBER_SIGNING_SECRET ??
       process.env.MYCHAMBER_AUTH_SECRET ??
       'mychamber-demo-local-secret',
+    private readonly emailAdapter?: EmailAdapter,
   ) {
     this.secret = secret;
   }
@@ -522,8 +529,37 @@ export class ReportService {
         });
 
         state.reports.push(report);
-        return { report, sessionId: apt.sessionId, chamberId: apt.chamberId };
+        const doctor = state.doctors.find((d) => d.id === claims.doctorId);
+        const chamber = state.chambers.find(
+          (c) => c.id === apt.chamberId && c.doctorId === claims.doctorId,
+        );
+        const pendingEmail: SendEmailInput | null = doctor?.email
+          ? {
+              doctorId: claims.doctorId,
+              appointmentId: apt.id,
+              recipientEmail: doctor.email,
+              subject: `New Lab Report Uploaded — Serial #${apt.serial}`,
+              template: 'lab_report_uploaded',
+              // PDPA 2026: Never attach medical files or include clinical complaints in email.
+              message: `A new patient lab report has been uploaded for Serial #${apt.serial} (${chamber?.name.en ?? 'Chamber'}).\nFile: ${report.fileName} (${Math.max(1, Math.round(report.size / 1024))} KB)\n\nOpen the secure Doctor Dashboard to review the file with an audit-logged link.`,
+              doctorName: doctor.name.en,
+              actionUrl: '/panel/doctor',
+              actionLabel: 'Review Report Securely',
+              isDemo: doctor.isDemo,
+            }
+          : null;
+
+        return {
+          report,
+          sessionId: apt.sessionId,
+          chamberId: apt.chamberId,
+          pendingEmail,
+        };
       });
+
+      if (result.pendingEmail && this.emailAdapter) {
+        await this.emailAdapter.sendEmail(result.pendingEmail).catch(() => undefined);
+      }
 
       this.realtimeBus?.publish(claims.doctorId, {
         type: 'session.updated',

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { DemoAuthAdapter } from './adapters/auth-adapter';
+import { createEmailAdapter } from './adapters/email-adapter';
 import { LocalFileStore, type FileStore } from './adapters/local-file-store';
 import { LocalJsonStore } from './adapters/local-json-store';
 import { SseRealtimeBus } from './adapters/realtime-bus';
@@ -10,6 +11,7 @@ import type {
   Actor,
   AuthAdapter,
   DataStore,
+  EmailAdapter,
   RealtimeBus,
   SessionRequestLike,
   SmsAdapter,
@@ -26,6 +28,7 @@ export interface FullServerContext {
   store: DataStore;
   fileStore: FileStore;
   smsAdapter: SmsAdapter;
+  emailAdapter: EmailAdapter;
   realtimeBus: RealtimeBus;
   authAdapter: AuthAdapter;
   bookingService: BookingService;
@@ -53,14 +56,36 @@ export function createServerContext(
       : undefined);
   const fileStore = new LocalFileStore(resolvedUploadsDir);
   const smsAdapter = new MockSmsAdapter(store);
+  const emailAdapter = createEmailAdapter(store);
   const realtimeBus = new SseRealtimeBus();
   const authAdapter = new DemoAuthAdapter(store);
-  const bookingService = new BookingService(store, smsAdapter, realtimeBus);
-  const queueService = new QueueService(store, smsAdapter, realtimeBus);
+  const bookingService = new BookingService(
+    store,
+    smsAdapter,
+    realtimeBus,
+    emailAdapter,
+  );
+  const queueService = new QueueService(
+    store,
+    smsAdapter,
+    realtimeBus,
+    emailAdapter,
+  );
   const patientFeeService = new PatientFeeService(store, realtimeBus);
-  const scheduleService = new ScheduleService(store, smsAdapter, realtimeBus);
+  const scheduleService = new ScheduleService(
+    store,
+    smsAdapter,
+    realtimeBus,
+    emailAdapter,
+  );
   const contentService = new ContentService(store);
-  const reportService = new ReportService(store, fileStore, realtimeBus);
+  const reportService = new ReportService(
+    store,
+    fileStore,
+    realtimeBus,
+    undefined,
+    emailAdapter,
+  );
   const doorQrService = new DoorQrService(store, smsAdapter, realtimeBus);
   const reminderService = new ReminderService(store, smsAdapter);
 
@@ -68,6 +93,7 @@ export function createServerContext(
     store,
     fileStore,
     smsAdapter,
+    emailAdapter,
     realtimeBus,
     authAdapter,
     bookingService,

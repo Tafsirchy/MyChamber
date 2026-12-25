@@ -97,6 +97,28 @@ export interface SmsAdapter {
   getOutbox(doctorId: string, limit?: number): Promise<Notification[]>;
 }
 
+export interface SendEmailInput {
+  doctorId: string;
+  appointmentId?: string;
+  recipientEmail: string;
+  subject: string;
+  template: string;
+  message: string;
+  html?: string;
+  sendAt?: string;
+  actionUrl?: string;
+  actionLabel?: string;
+  doctorName?: string;
+  isDemo?: boolean;
+}
+
+export interface EmailAdapter {
+  readonly mode: 'mock' | 'resend';
+  queueEmailInState(state: DatabaseState, input: SendEmailInput): Notification;
+  sendEmail(input: SendEmailInput): Promise<Notification>;
+  getEmailOutbox(doctorId: string, limit?: number): Promise<Notification[]>;
+}
+
 export type RealtimeEventType =
   | 'booking.created'
   | 'booking.cancelled'

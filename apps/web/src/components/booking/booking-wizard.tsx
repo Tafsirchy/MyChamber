@@ -48,6 +48,7 @@ interface FieldErrors {
   patientName?: string;
   age?: string;
   phone?: string;
+  email?: string;
   privacyConsent?: string;
   guardianConsent?: string;
   otpCode?: string;
@@ -156,6 +157,7 @@ export function BookingWizard({
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [visitType, setVisitType] = useState<VisitType>('new');
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(false);
@@ -245,6 +247,14 @@ export function BookingWizard({
         locale === 'bn'
           ? '১১ সংখ্যার সঠিক বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।'
           : 'Enter a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX).';
+    }
+
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email =
+        locale === 'bn'
+          ? 'সঠিক ইমেইল ঠিকানা দিন অথবা খালি রাখুন।'
+          : 'Enter a valid email address or leave it blank.';
     }
 
     if (!privacyConsent) {
@@ -392,6 +402,7 @@ export function BookingWizard({
           age: parsedAge,
           gender: gender || undefined,
           phone: phone.trim(),
+          email: email.trim() || undefined,
           visitType,
           chiefComplaint: chiefComplaint.trim() || undefined,
           otpCode: trimmedOtp,
@@ -1019,6 +1030,41 @@ export function BookingWizard({
                   {fieldErrors.phone && (
                     <p role="alert" className="text-xs font-medium text-[var(--danger)]">
                       {fieldErrors.phone}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label
+                    htmlFor="booking-email"
+                    className="block text-sm font-semibold text-foreground"
+                  >
+                    {locale === 'bn'
+                      ? 'ইমেইল ঠিকানা (ঐচ্ছিক)'
+                      : 'Email Address (Optional)'}
+                  </label>
+                  <input
+                    id="booking-email"
+                    type="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) {
+                        setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                      }
+                    }}
+                    placeholder="patient@example.com"
+                    className="min-h-[44px] w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {locale === 'bn'
+                      ? 'ঐচ্ছিক — বুকিং রসিদ, সময় পরিবর্তন ও বাতিলকরণের নোটিশ পেতে।'
+                      : 'Optional — for booking receipt & delay alerts.'}
+                  </p>
+                  {fieldErrors.email && (
+                    <p role="alert" className="text-xs font-medium text-[var(--danger)]">
+                      {fieldErrors.email}
                     </p>
                   )}
                 </div>

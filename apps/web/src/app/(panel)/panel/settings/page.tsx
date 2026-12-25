@@ -36,10 +36,21 @@ export default async function PanelSettingsPage() {
   }
 
   const settings = await ctx.contentService.getSettings(actor);
+  const emailNotifications = await ctx.emailAdapter.getEmailOutbox(
+    actor.doctorId,
+    15,
+  );
 
   return (
     <PanelShell actor={actor} chambers={allowedChambers}>
-      <SettingsView actor={actor} initialData={settings} />
+      <SettingsView
+        actor={actor}
+        initialData={settings}
+        initialEmailState={{
+          mode: ctx.emailAdapter.mode,
+          notifications: emailNotifications,
+        }}
+      />
     </PanelShell>
   );
 }
