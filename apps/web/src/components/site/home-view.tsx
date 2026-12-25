@@ -52,18 +52,33 @@ export function HomeView({
 
   const effectiveToday = todayDate ?? getDhakaTodayDate();
 
+  const sortedActiveSessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.status !== 'cancelled')
+        .sort((a, b) => {
+          const dateCmp = a.date.localeCompare(b.date);
+          return dateCmp !== 0 ? dateCmp : a.startTime.localeCompare(b.startTime);
+        }),
+    [sessions],
+  );
+
   const todaySession = useMemo(() => {
-    const todayMatches = sessions.filter(
-      (s) => s.date === effectiveToday && s.status !== 'cancelled',
+    const todayMatches = sortedActiveSessions.filter(
+      (s) => s.date === effectiveToday,
+    );
+    const upcomingOpen = sortedActiveSessions.filter(
+      (s) => s.date >= effectiveToday && s.status === 'open',
     );
     return (
       todayMatches.find((s) => s.status === 'open') ??
       todayMatches[0] ??
-      sessions.find((s) => s.status === 'open') ??
-      sessions[0] ??
+      upcomingOpen[0] ??
+      sortedActiveSessions.find((s) => s.status === 'open') ??
+      sortedActiveSessions[0] ??
       null
     );
-  }, [sessions, effectiveToday]);
+  }, [sortedActiveSessions, effectiveToday]);
 
   const todayChamber = todaySession
     ? (chamberMap.get(todaySession.chamberId) ?? chambers[0] ?? null)
@@ -86,12 +101,15 @@ export function HomeView({
         chamberName={todayChamber?.name}
         fees={todayChamber?.fees}
         avgConsultMinutes={todayChamber?.avgConsultMinutes}
+        sessionStartTime={todaySession?.startTime}
+        sessionEndTime={todaySession?.endTime}
       />
 
       <ChambersSection
         chambers={chambers}
         scheduleRules={scheduleRules}
         sessions={sessions}
+        todayDate={effectiveToday}
       />
 
       <PreparationSection

@@ -122,6 +122,55 @@ describe('SiteFooter (Option 1 — Ink Teal Anchor + Utility)', () => {
     expect(
       screen.getByText('আগেই বুক করেছেন? লাইভ সিরিয়াল দেখুন'),
     ).toBeTruthy();
-    expect(screen.getByText('রোগীদের জন্য')).toBeTruthy();
+    expect(screen.getAllByText('রোগীদের জন্য').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('saves last tracked token for quick resume, supports clearing input, and announces clipboard failure gracefully', async () => {
+    window.localStorage.clear();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+
+    const doctor = buildDemoDoctor();
+    render(
+      <AppProviders initialLocale="en" initialTheme="teal">
+        <SiteFooter doctor={doctor} />
+      </AppProviders>,
+    );
+
+    // Brand name links cleanly to / for full reload
+    const brandLink = screen.getByRole('link', { name: doctor.name.en });
+    expect(brandLink.getAttribute('href')).toBe('/');
+
+    // Token clear button + localStorage resume pill
+    const input = screen.getByLabelText(
+      /Booking token or tracking link/i,
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'tok-resume-99' } });
+    fireEvent.click(screen.getByRole('button', { name: /Clear tracking input/i }));
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: 'tok-resume-99' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Track$/i }));
+    expect(window.localStorage.getItem('mychamber_last_booking_token')).toBe(
+      'tok-resume-99',
+    );
+    const resumeLink = screen.getByTestId('footer-resume-token');
+    expect(resumeLink.getAttribute('href')).toBe('/booking/tok-resume-99');
+
+    // Clipboard failure shows non-blocking inline fallback message
+    fireEvent.click(screen.getByRole('button', { name: /Copy phone number/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Copy unavailable — tap the phone number/i),
+      ).toBeTruthy();
+    });
+
+    // Mobile accordion toggle updates aria-expanded cleanly
+    const patientsToggle = screen.getByRole('button', { name: /For Patients/i });
+    expect(patientsToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(patientsToggle);
+    expect(patientsToggle.getAttribute('aria-expanded')).toBe('true');
   });
 });

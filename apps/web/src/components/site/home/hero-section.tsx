@@ -163,12 +163,19 @@ export function HeroSection({
     for (const evt of events) {
       source.addEventListener(evt, handler);
     }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshLiveQueue();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       cancelled = true;
       for (const evt of events) {
         source.removeEventListener(evt, handler);
       }
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       source.close();
     };
   }, []);
@@ -329,7 +336,7 @@ export function HeroSection({
                     type="button"
                     aria-expanded={showBmdcInfo}
                     onClick={() => setShowBmdcInfo((prev) => !prev)}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 font-mono text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary tabular-nums"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary tabular-nums"
                   >
                     <span>
                       {locale === 'bn'
@@ -443,7 +450,7 @@ export function HeroSection({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedChamberId(chamber.id)}
-                    className={`min-h-[38px] flex-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    className={`min-h-[44px] flex-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       isSelected
                         ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'text-foreground hover:bg-surface'
@@ -604,7 +611,7 @@ export function HeroSection({
                       type="button"
                       aria-pressed={activeFeeTab === 'new'}
                       onClick={() => setActiveFeeTab('new')}
-                      className={`min-h-[38px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         activeFeeTab === 'new'
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-surface/80 text-foreground hover:bg-surface'
@@ -618,7 +625,7 @@ export function HeroSection({
                       type="button"
                       aria-pressed={activeFeeTab === 'follow_up'}
                       onClick={() => setActiveFeeTab('follow_up')}
-                      className={`min-h-[38px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         activeFeeTab === 'follow_up'
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-surface/80 text-foreground hover:bg-surface'
@@ -632,7 +639,7 @@ export function HeroSection({
                       type="button"
                       aria-pressed={activeFeeTab === 'report'}
                       onClick={() => setActiveFeeTab('report')}
-                      className={`min-h-[38px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         activeFeeTab === 'report'
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-surface/80 text-foreground hover:bg-surface'

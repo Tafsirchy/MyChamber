@@ -12,13 +12,15 @@ import {
   Radio,
 } from 'lucide-react';
 import { useI18n } from '@/components/providers/app-providers';
-import { formatBdt, formatDigits } from '../formatters';
+import { formatBdt, formatDigits, formatTime12h } from '../formatters';
 
 export interface CalmStepsSectionProps {
   currentSerial?: number;
   chamberName?: { en: string; bn: string };
   fees?: { new: number; followUp: number; report: number };
   avgConsultMinutes?: number;
+  sessionStartTime?: string;
+  sessionEndTime?: string;
 }
 
 /**
@@ -30,6 +32,8 @@ export function CalmStepsSection({
   chamberName,
   fees,
   avgConsultMinutes = 10,
+  sessionStartTime,
+  sessionEndTime,
 }: CalmStepsSectionProps) {
   const { locale } = useI18n();
   // Default open to Step 2 (Live Tracker) so visitors immediately see the signature queue ticket.
@@ -46,15 +50,17 @@ export function CalmStepsSection({
 
   const shortChamberName = useMemo(() => {
     if (!chamberName) {
-      return locale === 'bn' ? 'আল-শিফা চেম্বার' : 'Al-Shifa';
+      return locale === 'bn' ? 'আল-শিফা চেম্বার' : 'Al-Shifa Chamber';
     }
-    const raw = chamberName[locale];
-    return raw.split(' ')[0] === 'Al-Shifa'
-      ? 'Al-Shifa'
-      : raw.length > 22
-        ? `${raw.slice(0, 20)}…`
-        : raw;
+    return chamberName[locale];
   }, [chamberName, locale]);
+
+  const sessionWindowLabel = useMemo(() => {
+    if (sessionStartTime && sessionEndTime) {
+      return `${formatTime12h(sessionStartTime, locale)} – ${formatTime12h(sessionEndTime, locale)}`;
+    }
+    return locale === 'bn' ? 'বিকাল ৫:০০ – রাত ৯:০০' : '5:00 PM – 9:00 PM';
+  }, [sessionStartTime, sessionEndTime, locale]);
 
   const resolvedFees = fees ?? { new: 1000, followUp: 600, report: 0 };
 
@@ -266,9 +272,7 @@ export function CalmStepsSection({
                       <div className="space-y-3.5">
                         <div className="space-y-1">
                           <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl tabular-nums">
-                            {locale === 'bn'
-                              ? '৫:০০ PM – ৯:০০ PM'
-                              : '5:00 PM – 9:00 PM'}
+                            {sessionWindowLabel}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {locale === 'bn'

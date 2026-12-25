@@ -9,6 +9,7 @@ import {
   formatBdt,
   formatDateLabel,
   formatDigits,
+  getDhakaTodayDate,
   groupScheduleRules,
 } from '../formatters';
 import type { PublicChamber, PublicSession } from '../types';
@@ -17,6 +18,7 @@ export interface ChambersSectionProps {
   chambers: PublicChamber[];
   scheduleRules: ScheduleRule[];
   sessions: PublicSession[];
+  todayDate?: string;
 }
 
 /**
@@ -28,8 +30,10 @@ export function ChambersSection({
   chambers,
   scheduleRules,
   sessions,
+  todayDate,
 }: ChambersSectionProps) {
   const { locale, t } = useI18n();
+  const effectiveToday = todayDate ?? getDhakaTodayDate();
 
   return (
     <section aria-labelledby="chambers-heading" className="space-y-5">
@@ -58,9 +62,17 @@ export function ChambersSection({
         {chambers.map((chamber) => {
           const rules = scheduleRules.filter((r) => r.chamberId === chamber.id);
           const groupedSchedules = groupScheduleRules(rules, locale);
-          const nextSession = sessions.find(
-            (s) => s.chamberId === chamber.id && s.status === 'open',
-          );
+          const chamberOpenSessions = sessions
+            .filter((s) => s.chamberId === chamber.id && s.status === 'open')
+            .sort((a, b) => {
+              const dateCmp = a.date.localeCompare(b.date);
+              return dateCmp !== 0
+                ? dateCmp
+                : a.startTime.localeCompare(b.startTime);
+            });
+          const nextSession =
+            chamberOpenSessions.find((s) => s.date >= effectiveToday) ??
+            chamberOpenSessions[0];
           const isInfoOnly = chamber.bookingMode === 'info_only';
 
           return (

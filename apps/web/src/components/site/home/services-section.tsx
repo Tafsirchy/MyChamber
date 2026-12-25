@@ -114,6 +114,12 @@ export function ServicesSection({ services }: ServicesSectionProps) {
     [activeCategory, enriched],
   );
 
+  if (services.length === 0) {
+    return null;
+  }
+
+  const isSingleResult = visibleServices.length === 1;
+
   return (
     <section aria-labelledby="services-heading" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -188,13 +194,16 @@ export function ServicesSection({ services }: ServicesSectionProps) {
       >
         <div
           key={activeCategory}
-          className="mc-stage-enter grid divide-y divide-border md:grid-cols-2 md:divide-y-0"
+          className={`mc-stage-enter grid divide-y divide-border ${
+            isSingleResult ? 'grid-cols-1' : 'md:grid-cols-2 md:divide-y-0'
+          }`}
         >
           {visibleServices.map(({ service, icon: Icon }, index) => {
-            const isRightCol = index % 2 === 1;
+            const isRightCol = !isSingleResult && index % 2 === 1;
             const totalRows = Math.ceil(visibleServices.length / 2);
             const currentRow = Math.floor(index / 2);
-            const isLastRowDesktop = currentRow === totalRows - 1;
+            const isLastRowDesktop =
+              isSingleResult || currentRow === totalRows - 1;
 
             return (
               <Link

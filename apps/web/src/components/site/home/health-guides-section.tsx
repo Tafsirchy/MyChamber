@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, PlayCircle } from 'lucide-react';
 import type { ContentItem } from '@mychamber/shared';
 import { useI18n } from '@/components/providers/app-providers';
+import { formatDigits } from '../formatters';
 
 type HomeArticleFilter = 'all' | 'article' | 'video';
 
@@ -15,6 +16,37 @@ export interface HealthGuidesSectionProps {
 export function HealthGuidesSection({ items }: HealthGuidesSectionProps) {
   const { locale } = useI18n();
   const [articleFilter, setArticleFilter] = useState<HomeArticleFilter>('all');
+
+  const articleCount = useMemo(
+    () => items.filter((item) => item.type === 'article').length,
+    [items],
+  );
+  const videoCount = useMemo(
+    () => items.filter((item) => item.type === 'video').length,
+    [items],
+  );
+
+  const filterTabs = useMemo(
+    () =>
+      [
+        {
+          id: 'all' as const,
+          label: locale === 'bn' ? 'সব' : 'All',
+          count: items.length,
+        },
+        {
+          id: 'article' as const,
+          label: locale === 'bn' ? 'প্রবন্ধ' : 'Articles',
+          count: articleCount,
+        },
+        {
+          id: 'video' as const,
+          label: locale === 'bn' ? 'ভিডিও' : 'Videos',
+          count: videoCount,
+        },
+      ].filter((tab) => tab.id === 'all' || tab.count > 0),
+    [locale, items.length, articleCount, videoCount],
+  );
 
   const filteredArticles = useMemo(() => {
     if (articleFilter === 'all') return items;
@@ -46,33 +78,33 @@ export function HealthGuidesSection({ items }: HealthGuidesSectionProps) {
             }
             className="flex flex-wrap items-center gap-2"
           >
-            {(
-              [
-                { id: 'all' as const, label: locale === 'bn' ? 'সব' : 'All' },
-                {
-                  id: 'article' as const,
-                  label: locale === 'bn' ? 'প্রবন্ধ' : 'Articles',
-                },
-                {
-                  id: 'video' as const,
-                  label: locale === 'bn' ? 'ভিডিও' : 'Videos',
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={articleFilter === tab.id}
-                onClick={() => setArticleFilter(tab.id)}
-                className={`inline-flex min-h-[44px] items-center rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  articleFilter === tab.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'border border-border bg-surface text-foreground hover:bg-muted'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {filterTabs.map((tab) => {
+              const isSelected = articleFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setArticleFilter(tab.id)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    isSelected
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-muted'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums ${
+                      isSelected
+                        ? 'bg-white/20 text-primary-foreground'
+                        : 'bg-muted text-primary'
+                    }`}
+                  >
+                    {formatDigits(tab.count, locale)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

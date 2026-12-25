@@ -7,11 +7,14 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Globe,
+  History,
   Phone,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { useI18n } from '@/components/providers/app-providers';
 import type { PublicDoctor } from './types';
@@ -36,10 +39,13 @@ export function extractBookingToken(raw: string): string {
   return trimmed.replace(/^#/, '').split(/[?#\s]/)[0] ?? '';
 }
 
+const LAST_TOKEN_STORAGE_KEY = 'mychamber_last_booking_token';
+
 /**
  * Option 1: Deep Ink Teal (#0B3B40) closing footer inspired by Anthropic & Cal.com,
- * featuring an interactive returning-patient serial tracker, 1-click phone copy,
- * vCard save link, grouped navigation, locale toggle, and smooth back-to-top control.
+ * featuring an interactive returning-patient serial tracker with last-token quick-resume,
+ * 1-click phone copy with graceful fallback, vCard save link, responsive mobile accordions,
+ * locale toggle, and smooth back-to-top control.
  */
 export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
   const { locale, toggleLocale, t } = useI18n();
@@ -47,10 +53,22 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
 
   const [tokenInput, setTokenInput] = useState('');
   const [tokenError, setTokenError] = useState<string | null>(null);
-  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [lastToken, setLastToken] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [openMobileGroup, setOpenMobileGroup] = useState<'patients' | 'clinic' | null>(
+    null,
+  );
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LAST_TOKEN_STORAGE_KEY);
+      if (saved && /^[a-zA-Z0-9_-]{4,}$/.test(saved)) {
+        setLastToken(saved);
+      }
+    } catch {
+      // Ignore storage access errors in private browsing modes
+    }
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
@@ -83,6 +101,12 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
       return;
     }
     setTokenError(null);
+    try {
+      window.localStorage.setItem(LAST_TOKEN_STORAGE_KEY, cleaned);
+    } catch {
+      // Ignore storage errors
+    }
+    setLastToken(cleaned);
     router.push(`/booking/${encodeURIComponent(cleaned)}`);
   }
 
@@ -90,16 +114,18 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(doctor.phone);
+      } else {
+        throw new Error('Clipboard API unavailable');
       }
-      setCopiedPhone(true);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => {
-        setCopiedPhone(false);
-        copyTimerRef.current = null;
-      }, 2200);
+      setCopyState('copied');
     } catch {
-      setCopiedPhone(false);
+      setCopyState('failed');
     }
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => {
+      setCopyState('idle');
+      copyTimerRef.current = null;
+    }, 2600);
   }
 
   function handleBackToTop() {
@@ -142,23 +168,40 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
                   ? 'বুকিং টোকেন বা ট্র্যাকিং লিংক'
                   : 'Booking token or tracking link'}
               </label>
-              <input
-                id="footer-booking-token"
-                type="text"
-                value={tokenInput}
-                onChange={(e) => {
-                  setTokenInput(e.target.value);
-                  if (tokenError) setTokenError(null);
-                }}
-                placeholder={
-                  locale === 'bn'
-                    ? 'টোকেন বা /booking/... লিংক দিন'
-                    : 'Paste token or /booking/... link'
-                }
-                aria-invalid={Boolean(tokenError)}
-                aria-describedby={tokenError ? 'footer-token-error' : undefined}
-                className="min-h-[44px] flex-1 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-sm text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              />
+              <div className="relative flex flex-1">
+                <input
+                  id="footer-booking-token"
+                  type="text"
+                  value={tokenInput}
+                  onChange={(e) => {
+                    setTokenInput(e.target.value);
+                    if (tokenError) setTokenError(null);
+                  }}
+                  placeholder={
+                    locale === 'bn'
+                      ? 'টোকেন বা /booking/... লিংক দিন'
+                      : 'Paste token or /booking/... link'
+                  }
+                  aria-invalid={Boolean(tokenError)}
+                  aria-describedby={tokenError ? 'footer-token-error' : undefined}
+                  className="min-h-[44px] w-full rounded-xl border border-white/25 bg-white/10 py-2 pl-3.5 pr-10 text-sm text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                />
+                {tokenInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTokenInput('');
+                      setTokenError(null);
+                    }}
+                    aria-label={
+                      locale === 'bn' ? 'ইনপুট মুছুন' : 'Clear tracking input'
+                    }
+                    className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <X className="h-4 w-4" aria-hidden={true} />
+                  </button>
+                )}
+              </div>
               <button
                 type="submit"
                 className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -176,6 +219,23 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
                 {tokenError}
               </p>
             )}
+            {lastToken && !tokenError && (
+              <div className="flex items-center gap-2 pt-0.5">
+                <Link
+                  href={`/booking/${encodeURIComponent(lastToken)}`}
+                  data-testid="footer-resume-token"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-[#CBE0DD] transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <History className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                  <span>
+                    {locale === 'bn'
+                      ? 'শেষ ট্র্যাক করা সিরিয়াল দেখুন'
+                      : 'Resume last tracked serial'}
+                  </span>
+                  <ArrowRight className="h-3 w-3 shrink-0" aria-hidden={true} />
+                </Link>
+              </div>
+            )}
           </form>
         </div>
 
@@ -185,9 +245,12 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-bold text-white">
+                <a
+                  href="/"
+                  className="text-lg font-bold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
                   {doctor.name[locale]}
-                </span>
+                </a>
                 {doctor.isDemo && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-[#CBE0DD]">
                     <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden={true} />
@@ -220,7 +283,7 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
                 }
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-transparent px-3 py-2 text-xs font-semibold text-[#CBE0DD] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                {copiedPhone ? (
+                {copyState === 'copied' ? (
                   <>
                     <Check className="h-4 w-4 shrink-0 text-[#86D9A5]" aria-hidden={true} />
                     <span>{locale === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
@@ -233,6 +296,25 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
                 )}
               </button>
             </div>
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                copyState === 'failed'
+                  ? 'text-xs font-medium text-[#F9D486]'
+                  : 'sr-only'
+              }
+            >
+              {copyState === 'copied'
+                ? locale === 'bn'
+                  ? 'ফোন নম্বর কপি হয়েছে।'
+                  : 'Chamber phone number copied.'
+                : copyState === 'failed'
+                  ? locale === 'bn'
+                    ? 'কপি করা যায়নি — সরাসরি নম্বরে ট্যাপ করে কল করুন।'
+                    : 'Copy unavailable — tap the phone number to call directly.'
+                  : ''}
+            </p>
 
             <a
               href="/api/v1/public/card/vcf"
@@ -248,18 +330,42 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
             </a>
           </div>
 
-          {/* Column 2 — Grouped Navigation */}
-          <div className="grid grid-cols-2 gap-6">
+          {/* Column 2 — Grouped Navigation (accordion on mobile <md, expanded grid on md+) */}
+          <div className="divide-y divide-white/15 border-y border-white/15 md:grid md:grid-cols-2 md:gap-6 md:divide-y-0 md:border-y-0">
             <div>
-              <h2 className="mb-3 text-xs font-semibold tracking-wider text-white/65 uppercase">
+              <h2 className="hidden mb-3 text-xs font-semibold tracking-wider text-white/65 uppercase md:block">
                 {locale === 'bn' ? 'রোগীদের জন্য' : 'For Patients'}
               </h2>
-              <ul className="space-y-1 text-sm">
+              <button
+                type="button"
+                aria-expanded={openMobileGroup === 'patients'}
+                aria-controls="footer-patients-links"
+                onClick={() =>
+                  setOpenMobileGroup((prev) =>
+                    prev === 'patients' ? null : 'patients',
+                  )
+                }
+                className="flex min-h-[48px] w-full items-center justify-between py-2 text-left text-xs font-semibold tracking-wider text-white/80 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:hidden"
+              >
+                <span>{locale === 'bn' ? 'রোগীদের জন্য' : 'For Patients'}</span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                    openMobileGroup === 'patients' ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden={true}
+                />
+              </button>
+              <ul
+                id="footer-patients-links"
+                className={`space-y-1 pb-3 text-sm md:block md:pb-0 ${
+                  openMobileGroup === 'patients' ? 'block' : 'hidden'
+                }`}
+              >
                 {patientLinks.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-flex min-h-[40px] items-center rounded-md px-1 text-[#CBE0DD] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#CBE0DD] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-h-[40px]"
                     >
                       {item.label}
                     </Link>
@@ -269,15 +375,41 @@ export function SiteFooter({ doctor }: { doctor: PublicDoctor }) {
             </div>
 
             <div>
-              <h2 className="mb-3 text-xs font-semibold tracking-wider text-white/65 uppercase">
+              <h2 className="hidden mb-3 text-xs font-semibold tracking-wider text-white/65 uppercase md:block">
                 {locale === 'bn' ? 'চেম্বার ও নীতি' : 'Chamber & Legal'}
               </h2>
-              <ul className="space-y-1 text-sm">
+              <button
+                type="button"
+                aria-expanded={openMobileGroup === 'clinic'}
+                aria-controls="footer-clinic-links"
+                onClick={() =>
+                  setOpenMobileGroup((prev) =>
+                    prev === 'clinic' ? null : 'clinic',
+                  )
+                }
+                className="flex min-h-[48px] w-full items-center justify-between py-2 text-left text-xs font-semibold tracking-wider text-white/80 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:hidden"
+              >
+                <span>
+                  {locale === 'bn' ? 'চেম্বার ও নীতি' : 'Chamber & Legal'}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                    openMobileGroup === 'clinic' ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden={true}
+                />
+              </button>
+              <ul
+                id="footer-clinic-links"
+                className={`space-y-1 pb-3 text-sm md:block md:pb-0 ${
+                  openMobileGroup === 'clinic' ? 'block' : 'hidden'
+                }`}
+              >
                 {clinicLinks.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-flex min-h-[40px] items-center rounded-md px-1 text-[#CBE0DD] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#CBE0DD] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-h-[40px]"
                     >
                       {item.label}
                     </Link>

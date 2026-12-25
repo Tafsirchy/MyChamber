@@ -361,8 +361,8 @@ export function PreparationSection({
           </p>
         </div>
 
-        {/* Mini Digital Visiting Card + Desk Reassurance */}
-        <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
+        {/* Single-Surface Digital Visiting Card Details + Desk Reassurance (zero nested box) */}
+        <div className="space-y-3 border-t border-border pt-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="truncate text-sm font-bold text-foreground">
@@ -371,7 +371,7 @@ export function PreparationSection({
               <p className="truncate text-xs font-medium text-primary">
                 {doctor.specialty[locale]}
               </p>
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {locale === 'bn'
                   ? `বিএমডিসি: ${doctor.bmdcNo}`
                   : `BMDC: ${doctor.bmdcNo}`}
@@ -384,14 +384,14 @@ export function PreparationSection({
                   ? 'ডিজিটাল কিউআর ভিজিটিং কার্ড দেখুন'
                   : 'Open digital QR visiting card'
               }
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-primary transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-primary transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <QrCode className="h-5 w-5" aria-hidden={true} />
             </Link>
           </div>
 
           {todayChamber && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin
                   className="h-3.5 w-3.5 shrink-0 text-primary"
@@ -416,7 +416,7 @@ export function PreparationSection({
             </div>
           )}
 
-          <ul className="space-y-1.5 border-t border-border pt-2.5 text-xs text-muted-foreground">
+          <ul className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <ShieldCheck
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
@@ -441,7 +441,7 @@ export function PreparationSection({
             </li>
           </ul>
 
-          <div className="border-t border-border pt-2.5">
+          <div className="border-t border-border pt-2">
             <a
               href="/api/v1/public/card/vcf"
               download
