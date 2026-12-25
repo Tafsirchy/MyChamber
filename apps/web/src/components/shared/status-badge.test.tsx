@@ -366,13 +366,18 @@ describe('HomeView', () => {
     ).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: /^All\s*5$/i }));
 
-    // Interactive Gallery thumbnail switches spotlight room
+    // Interactive Gallery diptych opens accessible fullscreen lightbox & supports keyboard cycling
     fireEvent.click(
       screen.getByRole('button', { name: /Calm Waiting Lounge/i }),
     );
-    expect(screen.getByTestId('gallery-spotlight').textContent).toContain(
-      'Calm Waiting Lounge',
+    const lightbox = screen.getByTestId('gallery-lightbox');
+    expect(lightbox.textContent).toContain('Calm Waiting Lounge');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('gallery-lightbox').textContent).toContain(
+      'Private Consultation Desk',
     );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('gallery-lightbox')).toBeNull();
   });
 
   it('switches HomeView headings, fees, services, and FAQs instantaneously when toggling EN <-> BN', () => {
